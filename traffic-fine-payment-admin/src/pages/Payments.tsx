@@ -1,14 +1,13 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Search, CreditCard, Smartphone, Globe, ChevronLeft, ChevronRight, Download } from 'lucide-react';
-import { mockPayments } from '../services/mockData';
+import { fetchAllPayments } from '../services/paymentApi';
+import type { Payment } from '../types';
 import './Payments.css';
 
 const ITEMS_PER_PAGE = 10;
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-LK', {
-    year: 'numeric', month: 'short', day: 'numeric',
-  });
+  return new Date(iso).toLocaleDateString('en-LK', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 function formatCurrency(value: number): string {
@@ -16,12 +15,23 @@ function formatCurrency(value: number): string {
 }
 
 export default function Payments() {
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [methodFilter, setMethodFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
 
+  useEffect(() => {
+    async function load() {
+      const data = await fetchAllPayments();
+      setPayments(data);
+      setLoading(false);
+    }
+    load();
+  }, []);
+
   const filtered = useMemo(() => {
-    return mockPayments.filter((p) => {
+    return payments.filter((p) => {
       const matchesSearch =
         p.transactionReference.toLowerCase().includes(search.toLowerCase()) ||
         p.fine.referenceNumber.toLowerCase().includes(search.toLowerCase()) ||
@@ -29,45 +39,44 @@ export default function Payments() {
       const matchesMethod = methodFilter === 'All' || p.paymentMethod === methodFilter;
       return matchesSearch && matchesMethod;
     });
-  }, [search, methodFilter]);
+  }, [payments, search, methodFilter]);
 
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
-  const paginated = filtered.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
+  const paginated = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
-  // Summary stats
-  const totalAmount = mockPayments.reduce((sum, p) => sum + p.amountPaid, 0);
-  const webCount = mockPayments.filter((p) => p.paymentMethod === 'WEB').length;
-  const mobileCount = mockPayments.filter((p) => p.paymentMethod === 'MOBILE').length;
+  const totalAmount = payments.reduce((sum, p) => sum + p.amountPaid, 0);
+  const webCount = payments.filter((p) => p.paymentMethod === 'WEB').length;
+  const mobileCount = payments.filter((p) => p.paymentMethod === 'MOBILE').length;
+
+  if (loading) {
+    return (
+      <div className="payments-page">
+        <div className="payment-summary">
+          {[1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 80, borderRadius: 12 }} />)}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="payments-page">
-      {/* ── Summary Cards ── */}
       <div className="payment-summary">
         <div className="payment-summary-card">
-          <div className="payment-summary-card__icon payment-summary-card__icon--purple">
-            <CreditCard size={22} />
-          </div>
+          <div className="payment-summary-card__icon payment-summary-card__icon--purple"><CreditCard size={22} /></div>
           <div className="payment-summary-card__info">
             <span className="payment-summary-card__label">Total Payments</span>
-            <span className="payment-summary-card__value">{mockPayments.length}</span>
+            <span className="payment-summary-card__value">{payments.length}</span>
           </div>
         </div>
         <div className="payment-summary-card">
-          <div className="payment-summary-card__icon payment-summary-card__icon--green">
-            <Globe size={22} />
-          </div>
+          <div className="payment-summary-card__icon payment-summary-card__icon--green"><Globe size={22} /></div>
           <div className="payment-summary-card__info">
             <span className="payment-summary-card__label">Total Collected</span>
             <span className="payment-summary-card__value">{formatCurrency(totalAmount)}</span>
           </div>
         </div>
         <div className="payment-summary-card">
-          <div className="payment-summary-card__icon payment-summary-card__icon--blue">
-            <Smartphone size={22} />
-          </div>
+          <div className="payment-summary-card__icon payment-summary-card__icon--blue"><Smartphone size={22} /></div>
           <div className="payment-summary-card__info">
             <span className="payment-summary-card__label">Web / Mobile Split</span>
             <span className="payment-summary-card__value">{webCount} / {mobileCount}</span>
@@ -75,26 +84,14 @@ export default function Payments() {
         </div>
       </div>
 
-      {/* ── Toolbar ── */}
       <div className="fines-toolbar">
         <div className="fines-toolbar__left">
           <div className="fines-toolbar__search">
             <Search size={15} className="fines-toolbar__search-icon" />
-            <input
-              type="text"
-              className="fines-toolbar__search-input"
-              placeholder="Search by transaction or fine reference..."
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
-              id="payments-search"
-            />
+            <input type="text" className="fines-toolbar__search-input" placeholder="Search by transaction or fine reference..."
+              value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }} id="payments-search" />
           </div>
-          <select
-            className="filter-select"
-            value={methodFilter}
-            onChange={(e) => { setMethodFilter(e.target.value); setCurrentPage(1); }}
-            id="method-filter"
-          >
+          <select className="filter-select" value={methodFilter} onChange={(e) => { setMethodFilter(e.target.value); setCurrentPage(1); }} id="method-filter">
             <option value="All">All Methods</option>
             <option value="WEB">Web Portal</option>
             <option value="MOBILE">Mobile App</option>
@@ -102,38 +99,23 @@ export default function Payments() {
         </div>
         <div className="fines-toolbar__right">
           <span className="fines-toolbar__count">{filtered.length} payments</span>
-          <button className="btn btn--ghost btn--sm">
-            <Download size={14} /> Export
-          </button>
+          <button className="btn btn--ghost btn--sm"><Download size={14} /> Export</button>
         </div>
       </div>
 
-      {/* ── Table ── */}
       <div className="fines-table-card">
         <div className="table-wrapper">
           <table className="data-table" id="payments-table">
             <thead>
               <tr>
-                <th>Transaction Ref</th>
-                <th>Fine Ref</th>
-                <th>Driver</th>
-                <th>Category</th>
-                <th>Amount</th>
-                <th>Method</th>
-                <th>Paid Date</th>
+                <th>Transaction Ref</th><th>Fine Ref</th><th>Driver</th><th>Category</th><th>Amount</th><th>Method</th><th>Paid Date</th>
               </tr>
             </thead>
             <tbody>
               {paginated.map((payment) => (
                 <tr key={payment.id}>
-                  <td>
-                    <span className="fine-ref">{payment.transactionReference}</span>
-                  </td>
-                  <td>
-                    <span className="fine-ref" style={{ background: 'var(--status-success-muted)', color: 'var(--status-success)' }}>
-                      {payment.fine.referenceNumber}
-                    </span>
-                  </td>
+                  <td><span className="fine-ref">{payment.transactionReference}</span></td>
+                  <td><span className="fine-ref" style={{ background: 'var(--status-success-muted)', color: 'var(--status-success)' }}>{payment.fine.referenceNumber}</span></td>
                   <td>
                     <div className="fine-driver">
                       <span className="fine-driver__name">{payment.fine.driver.profile.fullName}</span>
@@ -154,28 +136,16 @@ export default function Payments() {
             </tbody>
           </table>
         </div>
-
-        {/* Pagination */}
         <div className="pagination">
           <span className="pagination__info">
             Showing {Math.min((currentPage - 1) * ITEMS_PER_PAGE + 1, filtered.length)}–{Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} of {filtered.length}
           </span>
           <div className="pagination__controls">
-            <button className="pagination__btn" onClick={() => setCurrentPage((p) => p - 1)} disabled={currentPage === 1}>
-              <ChevronLeft size={16} />
-            </button>
+            <button className="pagination__btn" onClick={() => setCurrentPage((p) => p - 1)} disabled={currentPage === 1}><ChevronLeft size={16} /></button>
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-              <button
-                key={page}
-                className={`pagination__btn ${page === currentPage ? 'pagination__btn--active' : ''}`}
-                onClick={() => setCurrentPage(page)}
-              >
-                {page}
-              </button>
+              <button key={page} className={`pagination__btn ${page === currentPage ? 'pagination__btn--active' : ''}`} onClick={() => setCurrentPage(page)}>{page}</button>
             ))}
-            <button className="pagination__btn" onClick={() => setCurrentPage((p) => p + 1)} disabled={currentPage === totalPages}>
-              <ChevronRight size={16} />
-            </button>
+            <button className="pagination__btn" onClick={() => setCurrentPage((p) => p + 1)} disabled={currentPage === totalPages}><ChevronRight size={16} /></button>
           </div>
         </div>
       </div>

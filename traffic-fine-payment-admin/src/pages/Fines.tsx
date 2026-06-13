@@ -1,17 +1,15 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Search, Eye, ChevronLeft, ChevronRight, X, Download } from 'lucide-react';
-import { mockFines, mockFineCategories, mockPayments } from '../services/mockData';
-import type { Fine } from '../types';
+import { fetchAllFines } from '../services/fineApi';
+import { fetchAllCategories } from '../services/categoryApi';
+import { mockPayments } from '../services/mockData';
+import type { Fine, FineCategory } from '../types';
 import './Fines.css';
 
 const ITEMS_PER_PAGE = 10;
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-LK', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  return new Date(iso).toLocaleDateString('en-LK', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 function formatCurrency(value: number): string {
@@ -28,15 +26,27 @@ function statusBadgeClass(status: string): string {
 }
 
 export default function Fines() {
+  const [fines, setFines] = useState<Fine[]>([]);
+  const [categories, setCategories] = useState<FineCategory[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedFine, setSelectedFine] = useState<Fine | null>(null);
 
-  // Filter fines
+  useEffect(() => {
+    async function load() {
+      const [f, c] = await Promise.all([fetchAllFines(), fetchAllCategories()]);
+      setFines(f);
+      setCategories(c);
+      setLoading(false);
+    }
+    load();
+  }, []);
+
   const filtered = useMemo(() => {
-    return mockFines.filter((fine) => {
+    return fines.filter((fine) => {
       const matchesSearch =
         fine.referenceNumber.toLowerCase().includes(search.toLowerCase()) ||
         fine.driver.profile.fullName.toLowerCase().includes(search.toLowerCase()) ||
@@ -45,80 +55,55 @@ export default function Fines() {
       const matchesCategory = categoryFilter === 'All' || fine.category.category === categoryFilter;
       return matchesSearch && matchesStatus && matchesCategory;
     });
-  }, [search, statusFilter, categoryFilter]);
+  }, [fines, search, statusFilter, categoryFilter]);
 
-  // Pagination
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
-  const paginated = filtered.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
+  const paginated = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
-  // Get payment for a fine
-  const getPayment = (fineId: number) =>
-    mockPayments.find((p) => p.fine.id === fineId);
+  const getPayment = (fineId: number) => mockPayments.find((p) => p.fine.id === fineId);
+
+  if (loading) {
+    return (
+      <div className="fines-page">
+        {[1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 50, borderRadius: 8, marginBottom: 8 }} />)}
+      </div>
+    );
+  }
 
   return (
     <div className="fines-page">
-      {/* ── Toolbar ── */}
       <div className="fines-toolbar">
         <div className="fines-toolbar__left">
           <div className="fines-toolbar__search">
             <Search size={15} className="fines-toolbar__search-icon" />
-            <input
-              type="text"
-              className="fines-toolbar__search-input"
-              placeholder="Search by reference, name, or license..."
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
-              id="fines-search"
-            />
+            <input type="text" className="fines-toolbar__search-input" placeholder="Search by reference, name, or license..."
+              value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }} id="fines-search" />
           </div>
-          <select
-            className="filter-select"
-            value={statusFilter}
-            onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
-            id="status-filter"
-          >
+          <select className="filter-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }} id="status-filter">
             <option value="All">All Status</option>
             <option value="PAID">Paid</option>
             <option value="PENDING">Pending</option>
             <option value="EXPIRED">Expired</option>
           </select>
-          <select
-            className="filter-select"
-            value={categoryFilter}
-            onChange={(e) => { setCategoryFilter(e.target.value); setCurrentPage(1); }}
-            id="category-filter"
-          >
+          <select className="filter-select" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setCurrentPage(1); }} id="category-filter">
             <option value="All">All Categories</option>
-            {mockFineCategories.map((cat) => (
+            {categories.map((cat) => (
               <option key={cat.id} value={cat.category}>{cat.description}</option>
             ))}
           </select>
         </div>
         <div className="fines-toolbar__right">
           <span className="fines-toolbar__count">{filtered.length} fines found</span>
-          <button className="btn btn--ghost btn--sm">
-            <Download size={14} /> Export
-          </button>
+          <button className="btn btn--ghost btn--sm"><Download size={14} /> Export</button>
         </div>
       </div>
 
-      {/* ── Table ── */}
       <div className="fines-table-card">
         <div className="table-wrapper">
           <table className="data-table" id="fines-table">
             <thead>
               <tr>
-                <th>Reference</th>
-                <th>Driver</th>
-                <th>Category</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Issued Date</th>
-                <th>Officer</th>
-                <th></th>
+                <th>Reference</th><th>Driver</th><th>Category</th><th>Amount</th><th>Status</th><th>Issued Date</th><th>Officer</th><th></th>
               </tr>
             </thead>
             <tbody>
@@ -138,11 +123,7 @@ export default function Fines() {
                   <td><span className="fine-officer">{fine.officer.profile.fullName}</span></td>
                   <td>
                     <div className="fine-actions">
-                      <button
-                        className="fine-action-btn"
-                        onClick={() => setSelectedFine(fine)}
-                        aria-label="View details"
-                      >
+                      <button className="fine-action-btn" onClick={() => setSelectedFine(fine)} aria-label="View details">
                         <Eye size={15} />
                       </button>
                     </div>
@@ -153,62 +134,36 @@ export default function Fines() {
           </table>
         </div>
 
-        {/* Pagination */}
         <div className="pagination">
           <span className="pagination__info">
             Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} of {filtered.length}
           </span>
           <div className="pagination__controls">
-            <button
-              className="pagination__btn"
-              onClick={() => setCurrentPage((p) => p - 1)}
-              disabled={currentPage === 1}
-            >
-              <ChevronLeft size={16} />
-            </button>
+            <button className="pagination__btn" onClick={() => setCurrentPage((p) => p - 1)} disabled={currentPage === 1}><ChevronLeft size={16} /></button>
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-              <button
-                key={page}
-                className={`pagination__btn ${page === currentPage ? 'pagination__btn--active' : ''}`}
-                onClick={() => setCurrentPage(page)}
-              >
-                {page}
-              </button>
+              <button key={page} className={`pagination__btn ${page === currentPage ? 'pagination__btn--active' : ''}`} onClick={() => setCurrentPage(page)}>{page}</button>
             ))}
-            <button
-              className="pagination__btn"
-              onClick={() => setCurrentPage((p) => p + 1)}
-              disabled={currentPage === totalPages}
-            >
-              <ChevronRight size={16} />
-            </button>
+            <button className="pagination__btn" onClick={() => setCurrentPage((p) => p + 1)} disabled={currentPage === totalPages}><ChevronRight size={16} /></button>
           </div>
         </div>
       </div>
 
-      {/* ── Detail Modal ── */}
       {selectedFine && (
         <div className="modal-overlay" onClick={() => setSelectedFine(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal__header">
               <h2 className="modal__title">Fine Details</h2>
-              <button className="modal__close" onClick={() => setSelectedFine(null)}>
-                <X size={18} />
-              </button>
+              <button className="modal__close" onClick={() => setSelectedFine(null)}><X size={18} /></button>
             </div>
             <div className="modal__body">
               <div className="detail-grid">
                 <div className="detail-item">
                   <span className="detail-item__label">Reference Number</span>
-                  <span className="detail-item__value">
-                    <span className="fine-ref">{selectedFine.referenceNumber}</span>
-                  </span>
+                  <span className="detail-item__value"><span className="fine-ref">{selectedFine.referenceNumber}</span></span>
                 </div>
                 <div className="detail-item">
                   <span className="detail-item__label">Status</span>
-                  <span className="detail-item__value">
-                    <span className={statusBadgeClass(selectedFine.status)}>{selectedFine.status}</span>
-                  </span>
+                  <span className="detail-item__value"><span className={statusBadgeClass(selectedFine.status)}>{selectedFine.status}</span></span>
                 </div>
                 <div className="detail-item">
                   <span className="detail-item__label">Driver Name</span>
@@ -244,7 +199,6 @@ export default function Fines() {
                 </div>
               </div>
 
-              {/* Status Timeline */}
               <div className="modal__section">
                 <h3 className="modal__section-title">Status Timeline</h3>
                 <div className="timeline">
