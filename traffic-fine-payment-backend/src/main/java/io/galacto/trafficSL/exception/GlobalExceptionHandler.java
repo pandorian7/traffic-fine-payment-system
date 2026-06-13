@@ -11,10 +11,13 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-
 import io.galacto.trafficSL.dto.ApiResponse;
 import tools.jackson.databind.PropertyNamingStrategies;
 
+/**
+ * Centralized exception handler — translates exceptions into consistent API responses.
+ * Follows the Controller Advice pattern (cross-cutting concern separation).
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -43,5 +46,23 @@ public class GlobalExceptionHandler {
     public ResponseEntity<?> handleAuthExceptions() {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(ApiResponse.failed("Invalid username/email or password"));
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApiResponse> handleResourceNotFound(ResourceNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.failed(ex.getMessage()));
+    }
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<ApiResponse> handleBusinessRule(BusinessRuleException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.failed(ex.getMessage()));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiResponse> handleGenericException(Exception ex) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiResponse.failed("An unexpected error occurred"));
     }
 }

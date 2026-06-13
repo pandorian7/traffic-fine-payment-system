@@ -1,12 +1,19 @@
 package io.galacto.trafficSL.entity;
 
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
 @Table(name = "payments")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Payment {
 
     @Id
@@ -29,4 +36,14 @@ public class Payment {
 
     @Column(name = "paid_at", nullable = false)
     private LocalDateTime paidAt;
+
+    @PrePersist
+    protected void onCreate() {
+        if (transactionReference == null) {
+            transactionReference = UUID.randomUUID();
+        }
+        if (paidAt == null) {
+            paidAt = LocalDateTime.now();
+        }
+    }
 }
