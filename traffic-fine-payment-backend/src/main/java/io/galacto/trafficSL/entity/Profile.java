@@ -2,7 +2,6 @@ package io.galacto.trafficSL.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import java.util.UUID;
 
 @Entity
 @Table(name = "profiles")
@@ -14,8 +13,8 @@ import java.util.UUID;
 public class Profile {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false, unique = true)
@@ -29,8 +28,4 @@ public class Profile {
 
     @Column(name = "badge_number", unique = true, length = 30)
     private String badgeNumber;
-
-    // @ManyToOne(fetch = FetchType.LAZY)
-    // @JoinColumn(name = "district_id")
-    // private District district;
 }
