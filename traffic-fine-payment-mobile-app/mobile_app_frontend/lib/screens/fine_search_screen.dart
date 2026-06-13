@@ -1,40 +1,32 @@
 import 'package:flutter/material.dart';
 import '../core/api_client.dart';
-import 'fine_details_screen.dart';
 
 class FineSearchScreen extends StatefulWidget {
-  const FineSearchScreen({super.key});
-
   @override
   State<FineSearchScreen> createState() => _FineSearchScreenState();
 }
 
 class _FineSearchScreenState extends State<FineSearchScreen> {
-  final refController = TextEditingController();
+
+  final controller = TextEditingController();
   bool loading = false;
 
-  void searchFine() async {
+  void search() async {
     setState(() => loading = true);
 
     try {
-      final response = await ApiClient.dio.get(
-        "/fines/${refController.text}",
+      final res = await ApiClient.dio.get(
+        "/fines/${controller.text}",
       );
 
-      final fine = response.data;
-
-      if (!mounted) return;
-
-      Navigator.push(
+      Navigator.pushNamed(
         context,
-        MaterialPageRoute(
-          builder: (_) => FineDetailsScreen(fine: fine),
-        ),
+        '/details',
+        arguments: res.data,
       );
+
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Fine not found")),
-      );
+      print(e);
     }
 
     setState(() => loading = false);
@@ -43,21 +35,22 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Search Fine")),
+      appBar: AppBar(title: Text("Search Fine")),
       body: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(20),
         child: Column(
           children: [
+
             TextField(
-              controller: refController,
-              decoration: const InputDecoration(
-                labelText: "Fine Reference Number",
-              ),
+              controller: controller,
+              decoration: InputDecoration(labelText: "Reference Number"),
             ),
-            const SizedBox(height: 20),
+
+            SizedBox(height: 20),
+
             ElevatedButton(
-              onPressed: loading ? null : searchFine,
-              child: Text(loading ? "Searching..." : "Search"),
+              onPressed: loading ? null : search,
+              child: Text("Search"),
             )
           ],
         ),

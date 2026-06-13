@@ -1,0 +1,24 @@
+import 'package:flutter/material.dart';
+import '../screens/splash_screen.dart';
+import '../screens/login_screen.dart';
+import '../screens/home_screen.dart';
+import '../screens/fine_search_screen.dart';
+import '../screens/fine_details_screen.dart';
+import '../screens/payment_screen.dart';
+import '../screens/payment_success_screen.dart';
+import '../screens/payment_history_screen.dart';
+import '../screens/profile_screen.dart';
+
+class AppRoutes {
+  static Map<String, WidgetBuilder> routes = {
+    '/': (context) => SplashScreen(),
+    '/login': (context) => LoginScreen(),
+    '/home': (context) => HomeScreen(),
+    '/search': (context) => FineSearchScreen(),
+    '/details': (context) => FineDetailsScreen(fine: null),
+    '/payment': (context) => PaymentScreen(),
+    '/success': (context) => PaymentSuccessScreen(),
+    '/history': (context) => PaymentHistoryScreen(),
+    '/profile': (context) => ProfileScreen(),
+  };
+}

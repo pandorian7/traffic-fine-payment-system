@@ -1,40 +1,45 @@
 import 'package:flutter/material.dart';
 import '../core/storage_service.dart';
-import 'login_screen.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
 
   void logout(BuildContext context) async {
     await StorageService.clear();
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-    );
+    Navigator.pushReplacementNamed(context, '/login');
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Home"),
-        actions: [
-          IconButton(
-            onPressed: () => logout(context),
-            icon: const Icon(Icons.logout),
-          )
-        ],
-      ),
-      body: const Padding(
+      appBar: AppBar(title: Text("Home")),
+      body: Padding(
         padding: EdgeInsets.all(20),
         child: Column(
           children: [
-            Text("Welcome Driver"),
+
+            Text("Welcome Driver", style: TextStyle(fontSize: 20)),
+
             SizedBox(height: 20),
-            Card(child: ListTile(title: Text("Search Fine"))),
-            Card(child: ListTile(title: Text("Payment History"))),
-            Card(child: ListTile(title: Text("Profile"))),
+
+            ElevatedButton(
+              onPressed: () => Navigator.pushNamed(context, '/search'),
+              child: Text("Search Fine"),
+            ),
+
+            ElevatedButton(
+              onPressed: () => Navigator.pushNamed(context, '/history'),
+              child: Text("Payment History"),
+            ),
+
+            ElevatedButton(
+              onPressed: () => Navigator.pushNamed(context, '/profile'),
+              child: Text("Profile"),
+            ),
+
+            ElevatedButton(
+              onPressed: () => logout(context),
+              child: Text("Logout"),
+            ),
           ],
         ),
       ),

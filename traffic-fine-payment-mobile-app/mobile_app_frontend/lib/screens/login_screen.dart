@@ -1,51 +1,66 @@
 import 'package:flutter/material.dart';
+import '../core/api_client.dart';
 import '../core/storage_service.dart';
-import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
-
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final emailController = TextEditingController();
-  final passwordController = TextEditingController();
+
+  final email = TextEditingController();
+  final password = TextEditingController();
+
+  bool loading = false;
 
   void login() async {
-    // TEMP MOCK LOGIN (replace later with API)
-    await StorageService.saveToken("mock_token");
+    setState(() => loading = true);
 
-    if (!mounted) return;
+    try {
+      final response = await ApiClient.dio.post("/auth/login", data: {
+        "email": email.text,
+        "password": password.text
+      });
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const HomeScreen()),
-    );
+      String token = response.data["token"];
+
+      await StorageService.saveToken(token);
+
+      Navigator.pushReplacementNamed(context, '/home');
+
+    } catch (e) {
+      print("Login failed: $e");
+    }
+
+    setState(() => loading = false);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Login")),
       body: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(20),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
+
             TextField(
-              controller: emailController,
-              decoration: const InputDecoration(labelText: "Email / NIC"),
+              controller: email,
+              decoration: InputDecoration(labelText: "Email"),
             ),
+
             TextField(
-              controller: passwordController,
-              decoration: const InputDecoration(labelText: "Password"),
+              controller: password,
               obscureText: true,
+              decoration: InputDecoration(labelText: "Password"),
             ),
-            const SizedBox(height: 20),
+
+            SizedBox(height: 20),
+
             ElevatedButton(
-              onPressed: login,
-              child: const Text("Login"),
+              onPressed: loading ? null : login,
+              child: Text(loading ? "Loading..." : "Login"),
             )
           ],
         ),
