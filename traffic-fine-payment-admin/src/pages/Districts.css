@@ -1,0 +1,130 @@
+.districts-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* ── Province Summary Bar ── */
+.province-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-4);
+}
+
+.province-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  cursor: pointer;
+  transition: all var(--transition-base);
+  animation: slideUp 0.4s ease both;
+}
+
+.province-card:nth-child(1) { animation-delay: 0ms; }
+.province-card:nth-child(2) { animation-delay: 30ms; }
+.province-card:nth-child(3) { animation-delay: 60ms; }
+.province-card:nth-child(4) { animation-delay: 90ms; }
+.province-card:nth-child(5) { animation-delay: 120ms; }
+.province-card:nth-child(6) { animation-delay: 150ms; }
+.province-card:nth-child(7) { animation-delay: 180ms; }
+.province-card:nth-child(8) { animation-delay: 210ms; }
+.province-card:nth-child(9) { animation-delay: 240ms; }
+
+.province-card:hover {
+  border-color: var(--border-secondary);
+  transform: translateY(-1px);
+}
+
+.province-card--active {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-muted);
+}
+
+.province-card__name {
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.province-card__stat {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.province-card__value {
+  font-size: var(--font-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.province-card__label {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+
+/* ── Districts Table (reuses data-table from Dashboard.css) ── */
+.districts-table-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  animation: slideUp 0.5s ease both;
+  animation-delay: 280ms;
+}
+
+.districts-table-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-6);
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.districts-table-card__title {
+  font-size: var(--font-md);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.districts-table-card .data-table thead th {
+  background: var(--bg-elevated);
+}
+
+.districts-table-card .data-table tbody td {
+  padding: var(--space-4);
+}
+
+/* ── Rank indicator ── */
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.rank-badge--gold {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.rank-badge--silver {
+  background: rgba(148, 163, 184, 0.15);
+  color: #94a3b8;
+}
+
+.rank-badge--bronze {
+  background: rgba(180, 83, 9, 0.15);
+  color: #d97706;
+}
+
+.rank-badge--default {
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+}
