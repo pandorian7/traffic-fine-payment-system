@@ -1,0 +1,33 @@
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.layout__main {
+  flex: 1;
+  margin-left: var(--sidebar-width);
+  transition: margin-left var(--transition-slow);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.layout--collapsed .layout__main {
+  margin-left: var(--sidebar-collapsed-width);
+}
+
+.layout__content {
+  flex: 1;
+  padding: var(--space-8);
+  animation: fadeIn 0.3s ease;
+}
+
+@media (max-width: 768px) {
+  .layout__main {
+    margin-left: 0;
+  }
+
+  .layout--collapsed .layout__main {
+    margin-left: 0;
+  }
+}
