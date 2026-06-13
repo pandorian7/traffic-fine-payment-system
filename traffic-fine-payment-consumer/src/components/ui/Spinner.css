@@ -1,0 +1,62 @@
+/* ── Spinner Component ─────────────────────── */
+.spinner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.spinner__ring {
+  border-radius: 50%;
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.12);
+  border-top-color: var(--accent);
+  animation: spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+/* ── Sizes ── */
+.spinner--sm .spinner__ring {
+  width: 20px;
+  height: 20px;
+  border-width: 2px;
+}
+
+.spinner--md .spinner__ring {
+  width: 36px;
+  height: 36px;
+  border-width: 3px;
+}
+
+.spinner--lg .spinner__ring {
+  width: 52px;
+  height: 52px;
+  border-width: 4px;
+}
+
+/* ── Color Variants ── */
+.spinner--blue   .spinner__ring { border-top-color: var(--color-blue-400);  }
+.spinner--green  .spinner__ring { border-top-color: var(--color-green-400); }
+.spinner--gold   .spinner__ring { border-top-color: var(--color-gold-400);  }
+.spinner--white  .spinner__ring { border-top-color: var(--color-white);     }
+
+/* ── Label ── */
+.spinner__label {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  text-align: center;
+}
+
+/* ── Full-page overlay usage ── */
+.spinner--fullpage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 15, 46, 0.7);
+  backdrop-filter: blur(4px);
+  z-index: var(--z-overlay);
+}
