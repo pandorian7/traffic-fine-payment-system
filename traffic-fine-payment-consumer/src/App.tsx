@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import './index.css';
 import './App.css';
+import Header from './components/layout/Header';
 
 /* ────────────────────────────────────────────
    TYPES
@@ -303,7 +304,7 @@ function PaymentStep({
           </div>
           <div className="fine-detail__row">
             <span className="fine-detail__key">Amount Due</span>
-            <span className="fine-detail__val fine-detail__amount">
+            <span className="fine-detail__amount">
               LKR {fine.amount.toLocaleString()}
             </span>
           </div>
@@ -460,55 +461,26 @@ export default function App() {
   const handleReset   = ()            => { setFine(null); setTxnId(''); setStep('lookup'); };
 
   return (
-    <div className="app">
-      {/* Header */}
-      <header className="consumer-header">
-        <div className="consumer-header__brand">
-          <div className="consumer-header__icon">🚔</div>
-          <div>
-            <div className="consumer-header__name">TrafficSL</div>
-            <div className="consumer-header__sub">Fine Payment Portal</div>
-          </div>
-        </div>
-        <div className="consumer-header__spacer" />
-        <span className="consumer-header__gov-badge">🇱🇰 Sri Lanka Police</span>
-      </header>
+    <div className="container">
+      <Header />
+      <main className="main-content">
+        <StepIndicator step={step} />
 
-      {/* Main */}
-      <main className="consumer-main">
-        <div className="consumer-main__inner">
-          {/* Hero */}
-          {step === 'lookup' && (
-            <div className="pay-hero">
-              <div className="pay-hero__badge">
-                <span className="pay-hero__badge-dot" />
-                Secure Online Payment
-              </div>
-              <h1>Pay Your Traffic Fine</h1>
-              <p>Enter your fine details to find and settle your outstanding penalty.</p>
-            </div>
-          )}
+        {step === 'lookup' && (
+          <LookupStep onFound={handleFound} />
+        )}
 
-          {/* Step Indicator */}
-          <StepIndicator step={step} />
+        {step === 'payment' && fine && (
+          <PaymentStep
+            fine={fine}
+            onSuccess={handleSuccess}
+            onBack={() => setStep('lookup')}
+          />
+        )}
 
-          {/* Steps */}
-          {step === 'lookup' && (
-            <LookupStep onFound={handleFound} />
-          )}
-
-          {step === 'payment' && fine && (
-            <PaymentStep
-              fine={fine}
-              onSuccess={handleSuccess}
-              onBack={() => setStep('lookup')}
-            />
-          )}
-
-          {step === 'success' && (
-            <SuccessStep txnId={txnId} onReset={handleReset} />
-          )}
-        </div>
+        {step === 'success' && (
+          <SuccessStep txnId={txnId} onReset={handleReset} />
+        )}
       </main>
 
       {/* Footer */}
