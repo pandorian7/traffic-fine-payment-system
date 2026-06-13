@@ -29,7 +29,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => PaymentSuccessScreen(fine: widget.fine),
+          builder: (_) => PaymentSuccessScreen(),
         ),
       );
     } catch (e) {

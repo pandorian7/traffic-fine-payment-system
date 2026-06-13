@@ -16,7 +16,7 @@ class AppRoutes {
     '/home': (context) => HomeScreen(),
     '/search': (context) => FineSearchScreen(),
     '/details': (context) => FineDetailsScreen(fine: null),
-    '/payment': (context) => PaymentScreen(),
+    '/payment': (context) => PaymentScreen(fine: null,),
     '/success': (context) => PaymentSuccessScreen(),
     '/history': (context) => PaymentHistoryScreen(),
     '/profile': (context) => ProfileScreen(),
