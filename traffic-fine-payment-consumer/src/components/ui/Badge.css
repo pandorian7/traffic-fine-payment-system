@@ -1,0 +1,76 @@
+/* ── Badge Component ───────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+  line-height: 1.5;
+  white-space: nowrap;
+  transition: opacity var(--t-fast);
+}
+
+/* ── Color Variants ── */
+.badge--default {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
+
+.badge--info {
+  background: rgba(59, 130, 246, 0.15);
+  color: var(--color-blue-300);
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+.badge--success {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--color-green-400);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.badge--warning {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--color-amber-400);
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.badge--danger {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--color-red-400);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.badge--gold {
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--color-gold-400);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+/* ── Size Variants ── */
+.badge--sm {
+  font-size: 0.6875rem;
+  padding: 2px 8px;
+}
+
+.badge--lg {
+  font-size: 0.875rem;
+  padding: 5px 14px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+/* ── Dot indicator ── */
+.badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
