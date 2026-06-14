@@ -15,10 +15,17 @@ class AppRoutes {
     '/login': (context) => LoginScreen(),
     '/home': (context) => HomeScreen(),
     '/search': (context) => FineSearchScreen(),
-    '/details': (context) => FineDetailsScreen(fine: null),
-    '/payment': (context) => PaymentScreen(fine: null,),
+    '/details': (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      return FineDetailsScreen(fine: args);
+    },
+    '/payment': (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      return PaymentScreen(fine: args);
+    },
     '/success': (context) => PaymentSuccessScreen(),
     '/history': (context) => PaymentHistoryScreen(),
+    '/payment-history': (context) => PaymentHistoryScreen(),
     '/profile': (context) => ProfileScreen(),
   };
 }
