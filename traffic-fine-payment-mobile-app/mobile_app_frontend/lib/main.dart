@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/splash_screen.dart';
+import 'core/routes.dart';
 
 void main() {
   runApp(const TrafficFineApp());
@@ -17,7 +17,9 @@ class TrafficFineApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
-      home: SplashScreen(),
+
+      initialRoute: '/',
+      routes: AppRoutes.routes,
     );
   }
 }
