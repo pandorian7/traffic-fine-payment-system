@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import '../core/api_client.dart';
 import '../widgets/bottom_navbar.dart';
 
 class FineSearchScreen extends StatefulWidget {
+  const FineSearchScreen({super.key});
+
   @override
   State<FineSearchScreen> createState() => _FineSearchScreenState();
 }
@@ -33,7 +34,7 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
         },
       );
     } catch (e) {
-      print(e);
+      debugPrint(e.toString());
     }
 
     setState(() => loading = false);
@@ -195,7 +196,7 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFEDF2F7).withOpacity(0.4),
+                color: const Color(0xFFEDF2F7).withValues(alpha: 0.6),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(

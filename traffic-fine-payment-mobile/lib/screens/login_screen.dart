@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import '../core/api_client.dart';
 import '../core/storage_service.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -32,7 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await StorageService.saveToken("mock_token_sri_lanka_police");
       Navigator.pushReplacementNamed(context, '/home');
     } catch (e) {
-      print("Login failed: $e");
+      debugPrint("Login failed: $e");
     }
 
     setState(() => loading = false);
