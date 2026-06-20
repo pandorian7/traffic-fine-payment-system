@@ -3,6 +3,8 @@ import '../core/storage_service.dart';
 import '../widgets/bottom_navbar.dart';
 
 class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -52,7 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Text(
                             "Good morning",
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.8),
+                              color: Colors.white.withValues(alpha: 0.2),
                               fontSize: 14,
                             ),
                           ),
@@ -73,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         height: 44,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white.withOpacity(0.2),
+                          color: Colors.white.withValues(alpha: 0.8),
                         ),
                         child: const Center(
                           child: Text(
@@ -93,9 +95,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1E88e5).withOpacity(0.6),
+                      color: const Color(0xFF1E88e5).withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withOpacity(0.1)),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -103,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text(
                           "Outstanding Fines",
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.8),
+                            color: Colors.white.withValues(alpha: 0.2),
                             fontSize: 13,
                           ),
                         ),
@@ -120,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text(
                           "1 unpaid violation",
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
+                            color: Colors.white.withValues(alpha: 0.3),
                             fontSize: 12,
                           ),
                         ),

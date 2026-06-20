@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../core/storage_service.dart';
 
 class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
@@ -42,7 +44,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     width: 100,
                     height: 100,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
+                      color: Colors.white.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: Colors.white24, width: 1.5),
                     ),
@@ -68,7 +70,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     "Sri Lanka Police",
                     style: TextStyle(
                       fontSize: 14,
-                      color: Colors.white.withOpacity(0.75),
+                      color: Colors.white.withValues(alpha: 0.25),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -97,7 +99,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     height: 6,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white.withOpacity(0.4),
+                      color: Colors.white.withValues(alpha: 0.6),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -106,7 +108,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     height: 6,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white.withOpacity(0.4),
+                      color: Colors.white.withValues(alpha: 0.6),
                     ),
                   ),
                 ],

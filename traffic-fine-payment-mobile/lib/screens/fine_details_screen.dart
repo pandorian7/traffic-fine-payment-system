@@ -90,7 +90,7 @@ class _FineDetailsScreenState extends State<FineDetailsScreen> {
                             Text(
                               "TOTAL DUE",
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.8),
+                                color: Colors.white.withValues(alpha: 0.2),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 0.5,
@@ -129,7 +129,7 @@ class _FineDetailsScreenState extends State<FineDetailsScreen> {
                         Text(
                           "Ref: ${data['reference_number']} · Issued ${data['issued_date'] ?? '12 May 2026'}",
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.8),
+                            color: Colors.white.withValues(alpha: 0.2),
                             fontSize: 13,
                           ),
                         ),

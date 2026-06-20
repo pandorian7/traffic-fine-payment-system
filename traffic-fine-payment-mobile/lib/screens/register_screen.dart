@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import '../core/api_client.dart';
 import '../core/storage_service.dart';
 
 class RegisterScreen extends StatefulWidget {
+  const RegisterScreen({super.key});
+
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
@@ -53,7 +54,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       await StorageService.saveToken("mock_token_sri_lanka_police");
       Navigator.pushReplacementNamed(context, '/home');
     } catch (e) {
-      print("Registration failed: $e");
+      debugPrint("Registration failed: $e");
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Registration failed: $e')));
