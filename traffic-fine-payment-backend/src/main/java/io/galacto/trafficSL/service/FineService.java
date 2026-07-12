@@ -27,12 +27,21 @@ public class FineService {
 
     }
 
-    // public List<FineResponse> getAllFines() {
-    //     return fineRepository.findAll()
-    //             .stream()
-    //             .map(FineResponse::fromEntity)
-    //             .toList();
-    // }
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<FineResponse> getAllFines() {
+        return fineRepository.findAll()
+                .stream()
+                .map(FineResponse::fromEntity)
+                .toList();
+    }
+
+    @PreAuthorize("hasRole('OFFICER')")
+    public List<FineResponse> getFinesByOfficer(UUID officerId) {
+        return fineRepository.findByOfficerId(officerId)
+                .stream()
+                .map(FineResponse::fromEntity)
+                .toList();
+    }
 
     @PreAuthorize("hasRole('OFFICER')")
     public UUID createFine(FineCreateRequest request) {
@@ -43,7 +52,7 @@ public class FineService {
          var fine = request.toEntity(driver, fineCategory, officer);
 
          var saved = fineRepository.save(fine);
-         
+
          return saved.getReferenceNumber();
 
     }

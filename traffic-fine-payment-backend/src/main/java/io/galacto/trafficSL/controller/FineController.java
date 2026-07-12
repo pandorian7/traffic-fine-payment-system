@@ -28,12 +28,19 @@ public class FineController {
         this.fineService = fineService;
     }
 
-    // @GetMapping
-    // @PreAuthorize("hasRole('ADMIN')")
-    // public ResponseEntity<?> getAllFines() {
-    // List<FineResponse> fines = fineService.getAllFines();
-    // return ResponseEntity.ok(ApiResponse.ok(fines));
-    // }
+    @GetMapping("/all")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> getAllFines() {
+    List<FineResponse> fines = fineService.getAllFines();
+    return ResponseEntity.ok(ApiResponse.ok(fines));
+    }
+
+    @GetMapping("/issued")
+    @PreAuthorize("hasRole('OFFICER')")
+    public ResponseEntity<?> getFinesIssuedByMe(@AuthenticationPrincipal TrafficSLUserDetails uds) {
+    List<FineResponse> fines = fineService.getFinesByOfficer(uds.getUserId());
+    return ResponseEntity.ok(ApiResponse.ok(fines));
+    }
 
     // @GetMapping("/{id}")
     // @PreAuthorize("hasRole('OFFICER')")
