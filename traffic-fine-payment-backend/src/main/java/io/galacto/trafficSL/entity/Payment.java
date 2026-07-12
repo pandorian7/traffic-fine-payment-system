@@ -32,7 +32,7 @@ public class Payment {
     private PaymentMethod paymentMethod;
 
     @Column(name = "amount_paid", nullable = false)
-    private BigDecimal amountPaid;
+    private Double amountPaid;
 
     @Column(name = "paid_at", nullable = false)
     private LocalDateTime paidAt;

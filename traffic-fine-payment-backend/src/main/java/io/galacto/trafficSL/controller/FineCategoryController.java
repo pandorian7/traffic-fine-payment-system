@@ -21,7 +21,7 @@ public class FineCategoryController {
 
     @GetMapping
     public ResponseEntity<?> getAllCategories() {
-        List<FineCategory> categories = categoryRepository.findAll();
-        return ResponseEntity.ok(ApiResponse.ok(categories));
+    List<FineCategory> categories = categoryRepository.findAll();
+    return ResponseEntity.ok(ApiResponse.ok(categories));
     }
 }

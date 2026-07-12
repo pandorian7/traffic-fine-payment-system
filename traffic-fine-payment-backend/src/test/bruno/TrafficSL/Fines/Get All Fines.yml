@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: http://localhost:8080/api/fines
+  url: http://localhost:8080/api/fines/all
   auth: inherit
 
 settings:

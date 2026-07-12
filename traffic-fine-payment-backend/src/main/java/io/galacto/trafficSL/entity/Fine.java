@@ -3,7 +3,6 @@ package io.galacto.trafficSL.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -23,8 +22,8 @@ public class Fine {
     @Column(name = "reference_number", nullable = false, unique = true)
     private UUID referenceNumber;
 
-    @Column(name = "license_number", nullable = false)
-    private String licenseNumber;
+    @Column(name = "vehicle_number", nullable = false)
+    private String vehicleNumber;
 
     @ManyToOne
     @JoinColumn(name = "driver_id", nullable = false)
@@ -38,12 +37,17 @@ public class Fine {
     @JoinColumn(name = "officer_id", nullable = false)
     private User officer;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "district_id")
+    @Column(nullable = false)
     private District district;
 
+    @Column(name = "longitude", nullable = true)
+    private Double longitude;
+
+    @Column(name = "latitude", nullable = true)
+    private Double latitude;
+
     @Column(nullable = false)
-    private BigDecimal amount;
+    private double amount;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

@@ -1,0 +1,26 @@
+info:
+  name: Create Fine
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: http://localhost:8080/api/fines
+  body:
+    type: json
+    data: |-
+      {
+        "driver_id": "8d8656a7-2f97-4a9b-9873-79eec6d4ca31",
+        "amount": 123,
+        "fine_category": "overtake",
+        "vehicle_number": "buru-buru",
+        "district": "GAMPAHA",
+        "due_at": "2026-07-12T14:30:00"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

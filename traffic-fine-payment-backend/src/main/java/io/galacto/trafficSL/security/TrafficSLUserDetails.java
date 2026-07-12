@@ -2,6 +2,7 @@ package io.galacto.trafficSL.security;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -21,6 +22,10 @@ public class TrafficSLUserDetails implements UserDetails {
     @Override
     public String getUsername() {
         return user.getEmail();
+    }
+
+    public UUID getUserId() {
+        return user.getId();
     }
 
     @Override

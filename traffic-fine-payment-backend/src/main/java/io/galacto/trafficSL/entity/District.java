@@ -1,24 +1,47 @@
 package io.galacto.trafficSL.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
+public enum District {
+    COLOMBO(Province.WESTERN),
+    GAMPAHA(Province.WESTERN),
+    KALUTARA(Province.WESTERN),
 
-@Entity
-@Table(name = "districts")
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class District {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    KANDY(Province.CENTRAL),
+    MATALE(Province.CENTRAL),
+    NUWARA_ELIYA(Province.CENTRAL),
 
-    @Column(nullable = false, unique = true)
-    private String name;
+    GALLE(Province.SOUTHERN),
+    MATARA(Province.SOUTHERN),
+    HAMBANTOTA(Province.SOUTHERN),
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "province_id", nullable = false)
-    private Province province;
+    JAFFNA(Province.NORTHERN),
+    KILINOCHCHI(Province.NORTHERN),
+    MANNAR(Province.NORTHERN),
+    VAVUNIYA(Province.NORTHERN),
+    MULLAITIVU(Province.NORTHERN),
+
+    BATTICALOA(Province.EASTERN),
+    AMPARA(Province.EASTERN),
+    TRINCOMALEE(Province.EASTERN),
+
+    KURUNEGALA(Province.NORTH_WESTERN),
+    PUTTALAM(Province.NORTH_WESTERN),
+
+    ANURADHAPURA(Province.NORTH_CENTRAL),
+    POLONNARUWA(Province.NORTH_CENTRAL),
+
+    BADULLA(Province.UVA),
+    MONERAGALA(Province.UVA),
+
+    RATNAPURA(Province.SABARAGAMUWA),
+    KEGALLE(Province.SABARAGAMUWA);
+
+    private final Province province;
+
+    District(Province province) {
+        this.province = province;
+    }
+
+    public Province getProvince() {
+        return province;
+    }
 }

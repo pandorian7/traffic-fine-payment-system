@@ -3,10 +3,75 @@ package io.galacto.trafficSL.service;
 import java.util.List;
 import java.util.UUID;
 
-import io.galacto.trafficSL.dto.fine.FineResponse;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
 
-public interface FineService {
-    List<FineResponse> getAllFines();
-    FineResponse getFineById(Long id);
-    FineResponse lookupFine(UUID referenceNumber, Long categoryId);
+import io.galacto.trafficSL.dto.fine.FineCreateRequest;
+import io.galacto.trafficSL.dto.fine.FineResponse;
+import io.galacto.trafficSL.entity.Fine;
+import io.galacto.trafficSL.exception.BusinessRuleException;
+import io.galacto.trafficSL.exception.ResourceNotFoundException;
+import io.galacto.trafficSL.repository.FineRepository;
+
+@Service
+public class FineService {
+
+    private final FineRepository fineRepository;
+    private final UserService userService;
+    private final FineCategoryService fineCategoryService;
+
+    public FineService(FineRepository fineRepository, UserService userService, FineCategoryService fineCategoryService) {
+        this.fineRepository = fineRepository;
+        this.userService = userService;
+        this.fineCategoryService = fineCategoryService;
+
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<FineResponse> getAllFines() {
+        return fineRepository.findAll()
+                .stream()
+                .map(FineResponse::fromEntity)
+                .toList();
+    }
+
+    @PreAuthorize("hasRole('OFFICER')")
+    public List<FineResponse> getFinesByOfficer(UUID officerId) {
+        return fineRepository.findByOfficerId(officerId)
+                .stream()
+                .map(FineResponse::fromEntity)
+                .toList();
+    }
+
+    @PreAuthorize("hasRole('OFFICER')")
+    public UUID createFine(FineCreateRequest request) {
+         var officer = userService.getCurrentUserReference();
+         var driver = userService.getUserById(request.getDriverId());
+         var fineCategory = fineCategoryService.resolveFineCategory(request.getFineCategory());
+
+         var fine = request.toEntity(driver, fineCategory, officer);
+
+         var saved = fineRepository.save(fine);
+
+         return saved.getReferenceNumber();
+
+    }
+
+    // public FineResponse getFineById(Long id) {
+    //     Fine fine = fineRepository.findById(id)
+    //             .orElseThrow(() -> new ResourceNotFoundException("Fine", "id", id));
+    //     return FineResponse.fromEntity(fine);
+    // }
+
+    // public FineResponse lookupFine(UUID referenceNumber, Long categoryId) {
+    //     Fine fine = fineRepository.findByReferenceNumber(referenceNumber)
+    //             .orElseThrow(() -> new ResourceNotFoundException("Fine", "referenceNumber", referenceNumber));
+
+    //     // Validate category matches — prevents guessing attacks
+    //     if (!fine.getCategory().getId().equals(categoryId)) {
+    //         throw new BusinessRuleException("Fine reference and category do not match");
+    //     }
+
+    //     return FineResponse.fromEntity(fine);
+    // }
 }
