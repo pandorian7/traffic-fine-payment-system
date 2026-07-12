@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/storage_service.dart';
+import '../services/auth_service.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -11,6 +12,7 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final name = TextEditingController();
   final email = TextEditingController();
+  final phone = TextEditingController();
   final password = TextEditingController();
   final confirmPassword = TextEditingController();
   bool loading = false;
@@ -18,9 +20,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool obscureConfirmPassword = true;
 
   void register() async {
-    // Validate inputs
     if (name.text.isEmpty ||
         email.text.isEmpty ||
+        phone.text.isEmpty ||
         password.text.isEmpty ||
         confirmPassword.text.isEmpty) {
       ScaffoldMessenger.of(
@@ -39,28 +41,49 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => loading = true);
 
     try {
-      // Keep existing api storage logic intact
-      /*
-      final response = await ApiClient.dio.post("/auth/register", data: {
-        "name": name.text,
-        "email": email.text,
-        "password": password.text
-      });
-      String token = response.data["token"];
-      await StorageService.saveToken(token);
-      */
+      await AuthService.register(
+        fullName: name.text.trim(),
+        email: email.text.trim(),
+        phoneNumber: phone.text.trim(),
+        password: password.text,
+      );
 
-      // Hardcoded execution fallback for dynamic UI testing without a live backend
-      await StorageService.saveToken("mock_token_sri_lanka_police");
+      // Register doesn't establish a session (no cookie set by that endpoint),
+      // so log in immediately with the same credentials to get the user in.
+      await AuthService.login(
+        email: email.text.trim(),
+        password: password.text,
+      );
+
+      // TODO: adjust to match your real StorageService API.
+      await StorageService.markLoggedIn();
+
+      if (!mounted) return;
       Navigator.pushReplacementNamed(context, '/home');
-    } catch (e) {
-      debugPrint("Registration failed: $e");
+    } on ApiException catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Registration failed: $e')));
+      ).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Registration failed. Please try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => loading = false);
     }
+  }
 
-    setState(() => loading = false);
+  @override
+  void dispose() {
+    name.dispose();
+    email.dispose();
+    phone.dispose();
+    password.dispose();
+    confirmPassword.dispose();
+
+    super.dispose();
   }
 
   @override
@@ -172,6 +195,47 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 24),
+
+              const SizedBox(height: 24),
+
+              // Phone Number Input Field
+              const Text(
+                "PHONE NUMBER",
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey,
+                  letterSpacing: 1,
+                ),
+              ),
+
+              const SizedBox(height: 8),
+
+              TextField(
+                controller: phone,
+                keyboardType: TextInputType.phone,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(
+                    Icons.phone_outlined,
+                    color: Colors.grey,
+                    size: 20,
+                  ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                  hintText: "Enter your phone number",
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                ),
+              ),
+
               const SizedBox(height: 24),
 
               // Password Input Field

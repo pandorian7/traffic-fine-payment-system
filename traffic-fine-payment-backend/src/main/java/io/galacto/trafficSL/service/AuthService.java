@@ -17,22 +17,31 @@ import io.galacto.trafficSL.security.JwtUtils;
 import io.galacto.trafficSL.security.TrafficSLUserDetails;
 import jakarta.transaction.Transactional;
 
+
 @Service
 public class AuthService {
 
-    final private PasswordEncoder passwordEncoder;
-    final private UserRepository userRepository;
-    final private ProfileRepository profileRepository;
+
+    private final PasswordEncoder passwordEncoder;
+
+    private final UserRepository userRepository;
+
+    private final ProfileRepository profileRepository;
+
     private final AuthenticationManager authManager;
+
     private final JwtUtils jwtUtils;
 
+
+
     public AuthService(
-        PasswordEncoder passwordEncoder, 
-        UserRepository userRepository,
-            ProfileRepository profileRepository, 
+            PasswordEncoder passwordEncoder,
+            UserRepository userRepository,
+            ProfileRepository profileRepository,
             AuthenticationManager authManager,
             JwtUtils jwtUtils
     ) {
+
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
@@ -40,33 +49,110 @@ public class AuthService {
         this.jwtUtils = jwtUtils;
     }
 
+
+
+
+    /*
+     * Driver Registration
+     *
+     * Creates:
+     *
+     * users table
+     *      |
+     *      |-- email
+     *      |-- password_hash
+     *      |-- DRIVER role
+     *
+     *
+     * profiles table
+     *      |
+     *      |-- full_name
+     *      |-- phone_number
+     *
+     */
     @Transactional
     public User register(AuthRegisterRequest req) {
-        User user = new User();
-        user.setEmail(req.getEmail());
-        user.setPasswordHash(passwordEncoder.encode(req.getPassword()));
-        user.setRole(Role.USER);
 
-        Profile profile = new Profile();
-        profile.setFullName(req.getFullName());
-        profile.setPhoneNumber(req.getPhoneNumber());
-        profile.setUser(user);
 
+        // Create User
+        User user = User.builder()
+                .email(req.getEmail())
+                .passwordHash(
+                        passwordEncoder.encode(req.getPassword())
+                )
+                .role(Role.DRIVER)
+                .build();
+
+
+
+        // Create Profile
+        Profile profile = Profile.builder()
+                .fullName(req.getFullName())
+                .phoneNumber(req.getPhoneNumber())
+                .build();
+
+
+
+        // Connect both sides
         user.setProfile(profile);
 
+
+
+        // Save user
+        // Cascade will save profile also,
+        // but keeping profileRepository.save is also safe
         userRepository.save(user);
+
         profileRepository.save(profile);
+
+
 
         return user;
     }
 
-    @Transactional
+
+
+
+
+
+
+    /*
+     * Login
+     *
+     * Email + password
+     *
+     * Authenticate using Spring Security
+     *
+     * Generate JWT
+     *
+     * Return token to controller
+     *
+     */
     public String login(AuthLoginRequest req) {
 
-        var token = new UsernamePasswordAuthenticationToken(req.getEmail(), req.getPassword());
-        Authentication authentication = authManager.authenticate(token);
-        TrafficSLUserDetails userDetails = (TrafficSLUserDetails) authentication.getPrincipal();
 
-        return jwtUtils.generateToken(userDetails.getUsername(), userDetails.getRole());
+        UsernamePasswordAuthenticationToken authenticationToken =
+                new UsernamePasswordAuthenticationToken(
+                        req.getEmail(),
+                        req.getPassword()
+                );
+
+
+
+        Authentication authentication =
+                authManager.authenticate(authenticationToken);
+
+
+
+        TrafficSLUserDetails userDetails =
+                (TrafficSLUserDetails) authentication.getPrincipal();
+
+
+
+        return jwtUtils.generateToken(
+                userDetails.getUsername(),
+                userDetails.getRole()
+        );
     }
+
 }

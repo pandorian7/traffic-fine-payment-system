@@ -24,13 +24,23 @@ public class User {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = RoleAttributeConverter.class)
     @Column(nullable = false, length = 20)
-    private Role role;
+    @Builder.Default
+    private Role role = Role.DRIVER;
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private Profile profile;
 
-    // @OneToMany(mappedBy = "officer")
-    // private List<Fine> issuedFines;
+    /*
+     * Helper method to keep both sides of the relationship synchronized
+     * when creating a user with a profile.
+     */
+    public void setProfile(Profile profile) {
+        this.profile = profile;
+
+        if (profile != null && profile.getUser() != this) {
+            profile.setUser(this);
+        }
+    }
 }

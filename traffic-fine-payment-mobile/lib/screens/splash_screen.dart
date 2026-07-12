@@ -20,6 +20,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
     // Simulated splash delay
     await Future.delayed(const Duration(seconds: 2));
+    if (!mounted) return;
 
     if (token != null) {
       Navigator.pushReplacementNamed(context, '/home');

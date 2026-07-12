@@ -24,6 +24,7 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
 
       // Mock navigation context block data transfer matching requirements
       await Future.delayed(const Duration(milliseconds: 500));
+      if (!mounted) return;
       Navigator.pushNamed(
         context,
         '/details',

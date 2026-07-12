@@ -10,8 +10,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  void logout(BuildContext context) async {
+  void logout() async {
     await StorageService.clear();
+    if (!mounted) return;
     Navigator.pushReplacementNamed(context, '/login');
   }
 
@@ -54,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Text(
                             "Good morning",
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.2),
+                              color: Colors.white.withValues(alpha: 1.0),
                               fontSize: 14,
                             ),
                           ),
@@ -107,7 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text(
                           "Outstanding Fines",
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.2),
+                            color: Colors.white.withValues(alpha: 1.0),
                             fontSize: 13,
                           ),
                         ),
@@ -124,7 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text(
                           "1 unpaid violation",
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.3),
+                            color: Colors.white.withValues(alpha: 1.0),
                             fontSize: 12,
                           ),
                         ),

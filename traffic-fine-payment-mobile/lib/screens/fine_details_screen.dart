@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app_frontend/models/fine.dart';
 import '../widgets/bottom_navbar.dart';
 
 class FineDetailsScreen extends StatefulWidget {
@@ -30,20 +31,28 @@ class _FineDetailsScreenState extends State<FineDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Gracefully parse route data arguments with fallback hardcoded UI mock records
-    final routeArgs =
-        ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
-    final Map<String, dynamic> data =
-        routeArgs ??
-        {
-          'reference_number': 'TRF001',
-          'violation': 'Speeding (75 km/h zone)',
-          'amount': '5,000',
-          'district': 'Galle, Southern',
-          'officer': 'Inspector S. Fernando',
-          'category': 'SPD-A2',
-          'issued_date': '12 May 2026',
-        };
+    // Retrieve fine data from widget or navigation arguments
+    final fine = widget.fine ??
+        (ModalRoute.of(context)?.settings.arguments as Fine?);
+    final Map<String, dynamic> data = fine != null
+        ? {
+            'reference_number': fine.referenceNumber,
+            'violation': fine.violation,
+            'amount': fine.amount,
+            'district': fine.district,
+            'officer': fine.officer,
+            'category': fine.category,
+            'issued_date': fine.issuedDate,
+          }
+        : {
+            'reference_number': 'TRF001',
+            'violation': 'Speeding (75 km/h zone)',
+            'amount': '5,000',
+            'district': 'Galle, Southern',
+            'officer': 'Inspector S. Fernando',
+            'category': 'SPD-A2',
+            'issued_date': '12 May 2026',
+          };
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFF),

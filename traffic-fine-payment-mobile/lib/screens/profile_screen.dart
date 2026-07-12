@@ -10,8 +10,9 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  void logout(BuildContext context) async {
+  void logout() async {
     await StorageService.clear();
+    if (!mounted) return;
     Navigator.pushReplacementNamed(context, '/login');
   }
 
@@ -116,7 +117,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               width: double.infinity,
               height: 54,
               child: OutlinedButton.icon(
-                onPressed: () => logout(context),
+                onPressed: logout,
                 icon: const Icon(
                   Icons.logout,
                   color: Colors.redAccent,
@@ -131,7 +132,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: Colors.red.withValues(alpha: 0.8)),
+                  side: BorderSide(color: Colors.red.withValues(alpha: 1.0)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'core/routes.dart';
+import 'core/api_client.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await ApiClient.init();
   runApp(const TrafficFineApp());
 }
 
