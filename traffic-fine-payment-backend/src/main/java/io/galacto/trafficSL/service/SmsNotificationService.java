@@ -1,20 +1,28 @@
 package io.galacto.trafficSL.service;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-/**
- * Service for SMS notifications. Logs notifications to console.
- */
+import com.twilio.Twilio;
+import com.twilio.type.PhoneNumber;
+import com.twilio.rest.api.v2010.account.Message;
+
+import io.galacto.trafficSL.config.AppProperties;
+
 @Service
 public class SmsNotificationService {
 
-    private static final Logger log = LoggerFactory.getLogger(SmsNotificationService.class);
+    private final String numberFrom;
 
-    public void sendSms(String phoneNumber, String message) {
-        log.info("══════════════════════════════════════");
-        log.info("SMS TO: {} | MSG: {}", phoneNumber, message);
-        log.info("══════════════════════════════════════");
+    public SmsNotificationService(AppProperties properties) {
+        Twilio.init(properties.twilioSid(), properties.twilioAuthToken());
+        this.numberFrom = properties.twilioNumberFrom();
+    }
+
+
+    public void sendSms(String toPhoneNumber, String message) {
+        var to = new PhoneNumber(String.format("whatsapp:%s", toPhoneNumber));
+        var from = new PhoneNumber(String.format("whatsapp:%s", this.numberFrom));
+        var response = Message.creator(to, from, message).create();
+        System.out.println(response.getBody());
     }
 }

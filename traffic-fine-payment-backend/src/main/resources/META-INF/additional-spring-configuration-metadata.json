@@ -1,0 +1,27 @@
+{"properties": [
+  {
+    "name": "app.jwt-secret",
+    "type": "java.lang.String",
+    "description": "JWT Secret"
+  },
+  {
+    "name": "app.jwt-expiration",
+    "type": "java.lang.String",
+    "description": "JWT Experatoin In Seconds"
+  },
+  {
+    "name": "app.twilio-sid",
+    "type": "java.lang.String",
+    "description": "SID obtained by Twilio"
+  },
+  {
+    "name": "app.twilio-auth-token",
+    "type": "java.lang.String",
+    "description": "Auth Token obtained by Twilio"
+  },
+  {
+    "name": "app.twilio-number-from",
+    "type": "java.lang.String",
+    "description": "Source WhatsApp number for Twilio Communication"
+  }
+]}
