@@ -17,9 +17,6 @@ import io.galacto.trafficSL.repository.FineRepository;
 import io.galacto.trafficSL.repository.PaymentRepository;
 import jakarta.transaction.Transactional;
 
-/**
- * Service orchestrating the payment flow: validate → pay → update fine → notify officer.
- */
 @Service
 public class PaymentService {
 
@@ -42,7 +39,7 @@ public class PaymentService {
 
         // 1. Find the fine
         Fine fine = fineRepository.findByReferenceNumber(referenceNumber)
-                .orElseThrow(() -> new ResourceNotFoundException("Fine", "referenceNumber", referenceNumber));
+                .orElseThrow(() -> new ResourceNotFoundException(String.format("fine with reference no '%s' not found", referenceNumber.toString())));
 
         // 2. Validate category matches
         if (!fine.getCategory().getId().equals(request.getCategoryId())) {
@@ -85,9 +82,8 @@ public class PaymentService {
                 "TrafficSL: Fine %s for %s has been paid (Rs. %s via %s). License can be returned.",
                 fine.getReferenceNumber().toString().substring(0, 8),
                 driverName,
-                fine.getAmount().toPlainString(),
-                paymentMethod.name()
-        );
+                fine.getAmount(),
+                paymentMethod.name());
         smsNotificationService.sendSms(officerPhone, smsMessage);
 
         return PaymentResponse.fromEntity(payment);

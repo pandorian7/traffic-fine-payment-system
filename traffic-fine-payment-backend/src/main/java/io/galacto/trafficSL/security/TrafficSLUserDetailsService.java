@@ -17,12 +17,7 @@ public class TrafficSLUserDetailsService implements UserDetailsService {
 
     public TrafficSLUserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         
-        var UserOpt = userRepository.findByEmail(email);
-        if (UserOpt.isEmpty()) {
-            throw new UsernameNotFoundException("User not found with email: " + email);
-        }
-
-        var user = UserOpt.get();
+        var user = userRepository.findByEmail(email).orElseThrow(() -> new  UsernameNotFoundException("User not found with email: " + email));
 
         return new TrafficSLUserDetails(user);
     }

@@ -22,7 +22,7 @@ public class PaymentResponse {
     private String driverName;
     private String categoryDescription;
     private PaymentMethod paymentMethod;
-    private BigDecimal amountPaid;
+    private Double amountPaid;
     private LocalDateTime paidAt;
 
     public static PaymentResponse fromEntity(Payment payment) {

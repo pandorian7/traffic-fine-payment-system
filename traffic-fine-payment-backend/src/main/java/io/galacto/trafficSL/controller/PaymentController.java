@@ -22,16 +22,18 @@ public class PaymentController {
         this.paymentService = paymentService;
     }
 
-    @PostMapping
-    public ResponseEntity<?> processPayment(@Valid @RequestBody PaymentRequest request) {
-        PaymentResponse payment = paymentService.processPayment(request);
-        return ResponseEntity.ok(ApiResponse.ok("Payment processed successfully", payment));
-    }
+    // @PostMapping
+    // public ResponseEntity<?> processPayment(@Valid @RequestBody PaymentRequest
+    // request) {
+    // PaymentResponse payment = paymentService.processPayment(request);
+    // return ResponseEntity.ok(ApiResponse.ok("Payment processed successfully",
+    // payment));
+    // }
 
-    @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> getAllPayments() {
-        List<PaymentResponse> payments = paymentService.getAllPayments();
-        return ResponseEntity.ok(ApiResponse.ok(payments));
-    }
+    // @GetMapping
+    // @PreAuthorize("hasRole('ADMIN')")
+    // public ResponseEntity<?> getAllPayments() {
+    // List<PaymentResponse> payments = paymentService.getAllPayments();
+    // return ResponseEntity.ok(ApiResponse.ok(payments));
+    // }
 }

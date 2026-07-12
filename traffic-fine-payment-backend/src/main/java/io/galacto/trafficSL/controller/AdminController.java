@@ -22,15 +22,16 @@ public class AdminController {
         this.dashboardService = dashboardService;
     }
 
-    @GetMapping("/dashboard/stats")
-    public ResponseEntity<?> getDashboardStats() {
-        DashboardStatsResponse stats = dashboardService.getDashboardStats();
-        return ResponseEntity.ok(ApiResponse.ok(stats));
-    }
+    // @GetMapping("/dashboard/stats")
+    // public ResponseEntity<?> getDashboardStats() {
+    // DashboardStatsResponse stats = dashboardService.getDashboardStats();
+    // return ResponseEntity.ok(ApiResponse.ok(stats));
+    // }
 
-    @GetMapping("/dashboard/district-collections")
-    public ResponseEntity<?> getDistrictCollections() {
-        List<DistrictCollectionResponse> collections = dashboardService.getDistrictCollections();
-        return ResponseEntity.ok(ApiResponse.ok(collections));
-    }
+    // @GetMapping("/dashboard/district-collections")
+    // public ResponseEntity<?> getDistrictCollections() {
+    // List<DistrictCollectionResponse> collections =
+    // dashboardService.getDistrictCollections();
+    // return ResponseEntity.ok(ApiResponse.ok(collections));
+    // }
 }

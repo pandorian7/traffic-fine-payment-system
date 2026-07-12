@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import io.galacto.trafficSL.entity.Fine;
 import io.galacto.trafficSL.entity.FineStatus;
+import io.galacto.trafficSL.entity.Province;
 import lombok.Builder;
 import lombok.Data;
 
@@ -18,7 +19,7 @@ import lombok.Data;
 public class FineResponse {
     private Long id;
     private UUID referenceNumber;
-    private String licenseNumber;
+    private String vehicleNumber;
     private String driverName;
     private String driverPhone;
     private String categoryCode;
@@ -27,7 +28,7 @@ public class FineResponse {
     private String officerBadgeNumber;
     private String districtName;
     private String provinceName;
-    private BigDecimal amount;
+    private Double amount;
     private FineStatus status;
     private LocalDateTime issuedAt;
     private LocalDateTime dueAt;
@@ -40,7 +41,7 @@ public class FineResponse {
         var builder = FineResponse.builder()
                 .id(fine.getId())
                 .referenceNumber(fine.getReferenceNumber())
-                .licenseNumber(fine.getLicenseNumber())
+                .vehicleNumber(fine.getVehicleNumber())
                 .driverName(fine.getDriver().getProfile().getFullName())
                 .driverPhone(fine.getDriver().getProfile().getPhoneNumber())
                 .categoryCode(fine.getCategory().getCategory())
@@ -53,8 +54,8 @@ public class FineResponse {
                 .dueAt(fine.getDueAt());
 
         if (fine.getDistrict() != null) {
-            builder.districtName(fine.getDistrict().getName());
-            builder.provinceName(fine.getDistrict().getProvince().getName());
+            builder.districtName(fine.getDistrict().toString().toLowerCase());
+            builder.provinceName(fine.getDistrict().getProvince().toString().toLowerCase());
         }
 
         return builder.build();

@@ -1,25 +1,22 @@
 package io.galacto.trafficSL.entity;
 
-import java.util.Set;
+import java.util.Arrays;
+import java.util.List;
 
-import jakarta.persistence.*;
-import lombok.*;
+public enum Province {
+    WESTERN,
+    CENTRAL,
+    SOUTHERN,
+    NORTHERN,
+    EASTERN,
+    NORTH_WESTERN,
+    NORTH_CENTRAL,
+    UVA,
+    SABARAGAMUWA;
 
-@Entity
-@Table(name = "provinces")
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class Province {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Column(unique = true, nullable = false)
-    private String name;
-
-    @OneToMany(mappedBy = "province", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<District> districts;
+    public static List<District> districtsOf(Province province) {
+    return Arrays.stream(District.values())
+            .filter(d -> d.getProvince() == province)
+            .toList();
+}
 }
