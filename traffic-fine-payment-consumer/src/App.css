@@ -406,6 +406,31 @@
   color: var(--text-secondary);
 }
 
+/* Select dropdown — inherits pay-input styles */
+.pay-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-4) center;
+  padding-right: var(--space-10);
+  cursor: pointer;
+}
+
+.pay-select option {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+/* Loading state for inputs (e.g. while categories load) */
+.pay-input--loading {
+  display: flex;
+  align-items: center;
+  cursor: default;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
 .pay-error-text {
   font-size: var(--font-xs);
   color: var(--status-danger);

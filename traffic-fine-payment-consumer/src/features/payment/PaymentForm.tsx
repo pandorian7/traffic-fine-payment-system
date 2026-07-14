@@ -1,49 +1,34 @@
 import React, { useState } from 'react';
-import type { FineInfo, PaymentForm as PaymentFormType, FormErrors } from '../../types/fine.types';
-import { fineApi } from '../../api/fineApi';
+import type { FineResponse, PaymentResponse } from '../../types/fine.types';
+import { processPayment } from '../../api/fineApi';
 
-export default function PaymentForm({
-  fine,
-  onSuccess,
-  onBack,
-}: {
-  fine: FineInfo;
-  onSuccess: (txnId: string) => void;
+interface Props {
+  fine: FineResponse;
+  categoryId: number;
+  onSuccess: (payment: PaymentResponse) => void;
   onBack: () => void;
-}) {
-  const [form, setForm]       = useState<PaymentFormType>({ cardHolder: '', cardNumber: '', expiry: '', cvv: '' });
-  const [errors, setErrors]   = useState<FormErrors>({});
-  const [loading, setLoading] = useState(false);
+}
+
+/** Format an ISO datetime string to a human-readable local format */
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString('en-LK', {
+    year: 'numeric', month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+}
+
+export default function PaymentForm({ fine, categoryId, onSuccess, onBack }: Props) {
+  const [loading, setLoading]   = useState(false);
   const [apiError, setApiError] = useState('');
 
-  const formatCardNumber = (v: string) =>
-    v.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim();
-
-  const formatExpiry = (v: string) => {
-    const d = v.replace(/\D/g, '').slice(0, 4);
-    return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
-  };
-
-  const validate = (): boolean => {
-    const e: FormErrors = {};
-    if (!form.cardHolder.trim())                                     e.cardHolder  = 'Card holder name is required.';
-    if (form.cardNumber.replace(/\s/g, '').length < 16)              e.cardNumber  = 'Enter a valid 16-digit card number.';
-    if (!/^\d{2}\/\d{2}$/.test(form.expiry))                        e.expiry      = 'Enter expiry as MM/YY.';
-    if (form.cvv.length < 3)                                         e.cvv         = 'Enter a valid CVV.';
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
-
     setApiError('');
     setLoading(true);
 
     try {
-      const data = await fineApi.processPayment(fine.referenceNumber, fine.categoryId, form);
-      onSuccess(data.transactionId);
+      const data = await processPayment(fine.reference_number, categoryId);
+      onSuccess(data);
     } catch (err: unknown) {
       setApiError(err instanceof Error ? err.message : 'Payment failed. Please try again.');
     } finally {
@@ -53,7 +38,7 @@ export default function PaymentForm({
 
   return (
     <>
-      {/* Fine Summary */}
+      {/* ── Fine Summary ─────────────────────────────────── */}
       <div className="fine-detail animate-slide-up">
         <div className="fine-detail__header">
           <h3>Fine Summary</h3>
@@ -61,39 +46,57 @@ export default function PaymentForm({
         </div>
         <div className="fine-detail__rows">
           <div className="fine-detail__row">
-            <span className="fine-detail__key">Reference</span>
-            <span className="fine-detail__val">{fine.referenceNumber}</span>
+            <span className="fine-detail__key">Reference No.</span>
+            <span className="fine-detail__val" style={{ fontSize: 'var(--font-xs)', wordBreak: 'break-all' }}>
+              {fine.reference_number}
+            </span>
           </div>
           <div className="fine-detail__row">
-            <span className="fine-detail__key">Category</span>
-            <span className="fine-detail__val">{fine.categoryId}</span>
+            <span className="fine-detail__key">Vehicle</span>
+            <span className="fine-detail__val">{fine.vehicle_number}</span>
           </div>
           <div className="fine-detail__row">
             <span className="fine-detail__key">Violation</span>
-            <span className="fine-detail__val">{fine.categoryName}</span>
+            <span className="fine-detail__val">{fine.category_description}</span>
           </div>
           <div className="fine-detail__row">
-            <span className="fine-detail__key">Location</span>
-            <span className="fine-detail__val">{fine.location}</span>
+            <span className="fine-detail__key">Category</span>
+            <span className="fine-detail__val">{fine.category}</span>
+          </div>
+          {fine.district_name && (
+            <div className="fine-detail__row">
+              <span className="fine-detail__key">District</span>
+              <span className="fine-detail__val" style={{ textTransform: 'capitalize' }}>
+                {fine.district_name}, {fine.province_name}
+              </span>
+            </div>
+          )}
+          <div className="fine-detail__row">
+            <span className="fine-detail__key">Officer</span>
+            <span className="fine-detail__val">
+              {fine.officer_name} ({fine.officer_badge_number})
+            </span>
           </div>
           <div className="fine-detail__row">
-            <span className="fine-detail__key">Issued By</span>
-            <span className="fine-detail__val">{fine.officerName}</span>
+            <span className="fine-detail__key">Issued</span>
+            <span className="fine-detail__val">{formatDate(fine.issued_at)}</span>
           </div>
           <div className="fine-detail__row">
-            <span className="fine-detail__key">Amount Due</span>
-            <span className="fine-detail__amount">
-              LKR {fine.amount.toLocaleString()}
+            <span className="fine-detail__key">Due By</span>
+            <span className="fine-detail__val" style={{ color: 'var(--status-warning)' }}>
+              {formatDate(fine.due_at)}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Payment Card */}
+      {/* ── Payment Confirmation ─────────────────────────── */}
       <div className="pay-card animate-slide-up stagger-1">
         <div className="pay-card__header">
-          <h2 className="pay-card__title">Card Payment</h2>
-          <p className="pay-card__subtitle">Enter your card details to complete the payment.</p>
+          <h2 className="pay-card__title">Confirm Payment</h2>
+          <p className="pay-card__subtitle">
+            Review your fine details above and confirm to complete the payment via the secure gateway.
+          </p>
         </div>
 
         {apiError && (
@@ -102,89 +105,31 @@ export default function PaymentForm({
           </div>
         )}
 
-        <form className="pay-form" onSubmit={handleSubmit} noValidate>
-          <div className="pay-field">
-            <label className="pay-label" htmlFor="cardHolder">
-              Card Holder Name <span>*</span>
-            </label>
-            <input
-              id="cardHolder"
-              type="text"
-              className={`pay-input ${errors.cardHolder ? 'pay-input--error' : ''}`}
-              placeholder="As printed on card"
-              value={form.cardHolder}
-              onChange={e => setForm(f => ({ ...f, cardHolder: e.target.value }))}
-              disabled={loading}
-              autoComplete="cc-name"
-            />
-            {errors.cardHolder && <span className="pay-error-text">{errors.cardHolder}</span>}
-          </div>
-
-          <div className="pay-field">
-            <label className="pay-label" htmlFor="cardNumber">
-              Card Number <span>*</span>
-            </label>
-            <input
-              id="cardNumber"
-              type="text"
-              inputMode="numeric"
-              className={`pay-input ${errors.cardNumber ? 'pay-input--error' : ''}`}
-              placeholder="1234 5678 9012 3456"
-              value={form.cardNumber}
-              onChange={e => setForm(f => ({ ...f, cardNumber: formatCardNumber(e.target.value) }))}
-              disabled={loading}
-              autoComplete="cc-number"
-            />
-            {errors.cardNumber && <span className="pay-error-text">{errors.cardNumber}</span>}
-          </div>
-
-          <div className="pay-field__row">
-            <div className="pay-field">
-              <label className="pay-label" htmlFor="expiry">
-                Expiry Date <span>*</span>
-              </label>
-              <input
-                id="expiry"
-                type="text"
-                inputMode="numeric"
-                className={`pay-input ${errors.expiry ? 'pay-input--error' : ''}`}
-                placeholder="MM/YY"
-                value={form.expiry}
-                onChange={e => setForm(f => ({ ...f, expiry: formatExpiry(e.target.value) }))}
-                disabled={loading}
-                autoComplete="cc-exp"
-              />
-              {errors.expiry && <span className="pay-error-text">{errors.expiry}</span>}
-            </div>
-
-            <div className="pay-field">
-              <label className="pay-label" htmlFor="cvv">
-                CVV <span>*</span>
-              </label>
-              <input
-                id="cvv"
-                type="password"
-                inputMode="numeric"
-                className={`pay-input ${errors.cvv ? 'pay-input--error' : ''}`}
-                placeholder="• • •"
-                value={form.cvv}
-                maxLength={4}
-                onChange={e => setForm(f => ({ ...f, cvv: e.target.value.replace(/\D/g, '') }))}
-                disabled={loading}
-                autoComplete="cc-csc"
-              />
-              {errors.cvv && <span className="pay-error-text">{errors.cvv}</span>}
+        <form className="pay-form" onSubmit={handleConfirm} noValidate>
+          {/* Amount summary row */}
+          <div className="fine-detail" style={{ marginBottom: 0 }}>
+            <div className="fine-detail__rows" style={{ gridTemplateColumns: '1fr' }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '0',
+              }}>
+                <div>
+                  <div className="fine-detail__key">Total Amount Due</div>
+                  <div style={{ fontSize: 'var(--font-xs)', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    Paid via WEB · Sri Lanka Police Gateway
+                  </div>
+                </div>
+                <span className="fine-detail__amount">
+                  LKR {fine.amount.toLocaleString()}
+                </span>
+              </div>
             </div>
           </div>
 
-          <hr className="pay-divider" />
-
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        fontSize: 'var(--font-sm)', color: 'var(--text-secondary)', marginTop: 'var(--space-1)' }}>
-            <span>Total Amount</span>
-            <strong style={{ fontSize: 'var(--font-lg)', color: 'var(--status-warning)' }}>
-              LKR {fine.amount.toLocaleString()}
-            </strong>
+          <div className="pay-alert pay-alert--info">
+            🔒 Your payment is processed securely. No card details are stored by this portal.
           </div>
 
           <button id="pay-submit" type="submit" className="pay-btn" disabled={loading}>
@@ -192,8 +137,13 @@ export default function PaymentForm({
             {loading ? 'Processing Payment…' : `Pay LKR ${fine.amount.toLocaleString()} →`}
           </button>
 
-          <button type="button" className="pay-btn pay-btn--ghost" onClick={onBack} disabled={loading}>
-            ← Back
+          <button
+            type="button"
+            className="pay-btn pay-btn--ghost"
+            onClick={onBack}
+            disabled={loading}
+          >
+            ← Back to Lookup
           </button>
         </form>
       </div>
