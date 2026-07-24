@@ -1,9 +1,11 @@
 /* ─────────────────────────────────────────────────────────────
-   Types aligned exactly to backend DTOs (Spring snake_case JSON)
-   Spring config: spring.jackson.property-naming-strategy=SNAKE_CASE
+   Types aligned exactly to backend DTOs
 ───────────────────────────────────────────────────────────── */
 
-/** App-level step state machine */
+/** App-level page navigation */
+export type Page = 'home' | 'login' | 'register';
+
+/** App-level payment step state machine */
 export type Step = 'lookup' | 'payment' | 'success';
 
 /** Fine status values matching the backend FineStatus enum */
@@ -12,27 +14,49 @@ export type FineStatus = 'PENDING' | 'PAID' | 'EXPIRED';
 /** Payment method values matching the backend PaymentMethod enum */
 export type PaymentMethod = 'WEB' | 'MOBILE';
 
+// ── Auth types ──────────────────────────────────────────────────
+
+/** Logged-in user info stored in context */
+export interface AuthUser {
+  email: string;
+  fullName: string;
+}
+
+/** POST /api/auth/register request */
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  fullName: string;
+  phoneNumber: string;   // Sri Lankan format: +94XXXXXXXXX or 07XXXXXXXX
+}
+
+/** POST /api/auth/login request */
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
 // ── GET /api/categories response item ──────────────────────────
 export interface FineCategory {
   id: number;
   category: string;           // e.g. "SPEEDING"
-  description: string;        // e.g. "Exceeding speed limit by 25km/h"
-  standard_amount: number;    // e.g. 2500.00  (snake_case from backend)
+  description: string;        // e.g. "Exceeding speed limit"
+  standard_amount: number;    // snake_case from Spring Jackson config
 }
 
 // ── POST /api/fines/lookup request ─────────────────────────────
 export interface FineLookupRequest {
   referenceNumber: string;    // UUID string
-  categoryId: number;         // numeric ID from FineCategory
+  categoryId: number;
 }
 
 // ── POST /api/fines/lookup response (FineResponse DTO) ─────────
 export interface FineResponse {
-  reference_number: string;       // UUID
+  reference_number: string;
   vehicle_number: string;
   driver_name: string;
   driver_phone: string;
-  category: string;               // e.g. "SPEEDING"
+  category: string;
   category_description: string;
   officer_name: string;
   officer_badge_number: string;
@@ -40,27 +64,27 @@ export interface FineResponse {
   province_name: string | null;
   amount: number;
   status: FineStatus;
-  issued_at: string;              // ISO datetime
-  due_at: string;                 // ISO datetime
+  issued_at: string;
+  due_at: string;
 }
 
 // ── POST /api/payments request ──────────────────────────────────
 export interface PaymentRequest {
-  referenceNumber: string;        // UUID string
-  categoryId: number;             // numeric ID
-  paymentMethod: PaymentMethod;   // always "WEB" for this portal
+  referenceNumber: string;
+  categoryId: number;
+  paymentMethod: PaymentMethod;
 }
 
 // ── POST /api/payments response (PaymentResponse DTO) ──────────
 export interface PaymentResponse {
   id: number;
-  transaction_reference: string;  // UUID — the real transaction ID
-  fine_reference_number: string;  // UUID
+  transaction_reference: string;
+  fine_reference_number: string;
   driver_name: string;
   category_description: string;
   payment_method: PaymentMethod;
   amount_paid: number;
-  paid_at: string;                // ISO datetime
+  paid_at: string;
 }
 
 // ── Generic backend ApiResponse wrapper ────────────────────────
@@ -73,10 +97,10 @@ export interface ApiResponse<T> {
 // ── UI-only form state (lookup step) ───────────────────────────
 export interface LookupFormState {
   referenceNumber: string;
-  categoryId: number | '';        // '' until a category is selected
+  categoryId: number | '';
 }
 
-// ── UI-only field-level errors map ──────────────────────────────
+// ── UI-only field-level errors map ─────────────────────────────
 export interface FormErrors {
   [key: string]: string;
 }

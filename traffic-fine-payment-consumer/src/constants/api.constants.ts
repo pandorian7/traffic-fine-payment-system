@@ -3,13 +3,19 @@ export const API_BASE = 'http://localhost:8080/api';
 
 /** All consumer-facing endpoints */
 export const ENDPOINTS = {
-  /** GET — list all fine categories (public, no auth) */
-  CATEGORIES: `${API_BASE}/categories`,
+  // ── Auth (cookie-based JWT) ──────────────────
+  AUTH_REGISTER: `${API_BASE}/auth/register`,
+  AUTH_LOGIN:    `${API_BASE}/auth/login`,
+  AUTH_LOGOUT:   `${API_BASE}/auth/logout`,
 
-  /** POST — look up a fine by referenceNumber + categoryId (public, no auth)
-   *  ⚠️  Backend: currently commented out in FineController.java — needs uncommenting */
+  // ── Public fine & payment endpoints ─────────
+  /** GET — list all fine categories */
+  CATEGORIES:  `${API_BASE}/categories`,
+
+  /** POST — look up a fine by referenceNumber + categoryId
+   *  ⚠️  Backend: currently commented out — needs uncommenting in FineController */
   FINE_LOOKUP: `${API_BASE}/fines/lookup`,
 
   /** POST — submit a payment (public, no auth) */
-  PAYMENT: `${API_BASE}/payments`,
+  PAYMENT:     `${API_BASE}/payments`,
 } as const;

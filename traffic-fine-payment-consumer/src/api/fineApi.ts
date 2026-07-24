@@ -3,32 +3,52 @@ import type {
   FineCategory,
   FineResponse,
   PaymentResponse,
-  ApiResponse,
 } from '../types/fine.types';
+
+/** Raw ApiResponse shape from backend */
+interface BackendResponse<T> {
+  success: boolean;
+  message?: string | null;
+  data?: T;
+  errors?: Record<string, string>;
+}
 
 /**
  * Shared fetch wrapper — parses JSON, surfaces backend error messages cleanly.
- * Sends cookies with every request (credentials: 'include') to support
- * the HttpOnly JWT cookie set by the backend auth endpoints.
+ * Sends cookies with every request (credentials: 'include') so the HttpOnly
+ * JWT cookie set by the backend auth endpoints is forwarded correctly.
  */
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    ...options,
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...options?.headers,
-    },
-  });
+  let res: Response;
 
-  const json: ApiResponse<T> = await res.json();
-
-  if (!res.ok || !json.success) {
-    // Prefer the backend's own error message, fall back to HTTP status text
-    throw new Error(json.message ?? res.statusText ?? 'An unexpected error occurred.');
+  try {
+    res = await fetch(url, {
+      ...options,
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
+    });
+  } catch (networkErr) {
+    // Fetch itself failed (e.g. backend not running, CORS preflight blocked)
+    throw new Error('Cannot reach the server. Make sure the backend is running on http://localhost:8080.');
   }
 
-  return json.data;
+  // Parse JSON body
+  let json: BackendResponse<T>;
+  try {
+    json = await res.json();
+  } catch {
+    throw new Error(`Server returned an unexpected response (HTTP ${res.status}).`);
+  }
+
+  if (!res.ok || !json.success) {
+    throw new Error(json.message ?? `Request failed with status ${res.status}.`);
+  }
+
+  // data can legitimately be an empty array []
+  return json.data as T;
 }
 
 // ────────────────────────────────────────────────────────────────
@@ -40,13 +60,15 @@ async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
  * Returns all fine categories for populating the category dropdown.
  */
 export async function getCategories(): Promise<FineCategory[]> {
-  return apiFetch<FineCategory[]>(ENDPOINTS.CATEGORIES);
+  const result = await apiFetch<FineCategory[]>(ENDPOINTS.CATEGORIES);
+  // Ensure we always return an array even if data is null/undefined
+  return Array.isArray(result) ? result : [];
 }
 
 /**
  * POST /api/fines/lookup
  * Looks up a fine by its UUID reference number + numeric category ID.
- * ⚠️  Backend endpoint is currently commented out — returns mock data until enabled.
+ * ⚠️  Backend endpoint is currently commented out in FineController.java.
  *
  * @param referenceNumber - UUID string from the fine sheet
  * @param categoryId      - numeric ID of the selected category
@@ -63,11 +85,11 @@ export async function lookupFine(
 
 /**
  * POST /api/payments
- * Submits a payment for the given fine. Amount is derived server-side
- * from the fine record — never trusted from the client (security by design).
+ * Submits a payment for the given fine. Amount is derived server-side —
+ * never trusted from the client (security by design).
  *
  * @param referenceNumber - UUID string of the fine
- * @param categoryId      - numeric ID of the fine category (double-checked server-side)
+ * @param categoryId      - numeric ID of the fine category
  */
 export async function processPayment(
   referenceNumber: string,
@@ -78,7 +100,7 @@ export async function processPayment(
     body: JSON.stringify({
       referenceNumber,
       categoryId,
-      paymentMethod: 'WEB',   // this portal always uses WEB
+      paymentMethod: 'WEB',
     }),
   });
 }
