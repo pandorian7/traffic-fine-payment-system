@@ -1,5 +1,6 @@
-import { Search, Bell } from 'lucide-react';
+import { Search, Bell, LogOut } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
 import './Header.css';
 
 const pageTitles: Record<string, string> = {
@@ -12,7 +13,10 @@ const pageTitles: Record<string, string> = {
 
 export default function Header() {
   const location = useLocation();
+  const { userEmail, userRole, logout } = useAuth();
   const title = pageTitles[location.pathname] || 'Dashboard';
+  
+  const initials = userEmail ? userEmail.substring(0, 2).toUpperCase() : 'AD';
 
   return (
     <header className="header">
@@ -45,12 +49,21 @@ export default function Header() {
 
         {/* User Profile */}
         <div className="header__user" id="user-profile">
-          <div className="header__avatar">SA</div>
+          <div className="header__avatar">{initials}</div>
           <div className="header__user-info">
-            <span className="header__user-name">Senior Admin</span>
-            <span className="header__user-role">Administrator</span>
+            <span className="header__user-name">{userEmail || 'Admin'}</span>
+            <span className="header__user-role">{userRole || 'Administrator'}</span>
           </div>
         </div>
+
+        <button 
+          className="header__icon-btn" 
+          onClick={() => logout()}
+          title="Logout"
+          style={{ marginLeft: 'var(--space-2)' }}
+        >
+          <LogOut size={18} />
+        </button>
       </div>
     </header>
   );

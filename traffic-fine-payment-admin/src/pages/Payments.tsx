@@ -34,8 +34,8 @@ export default function Payments() {
     return payments.filter((p) => {
       const matchesSearch =
         p.transactionReference.toLowerCase().includes(search.toLowerCase()) ||
-        p.fine.referenceNumber.toLowerCase().includes(search.toLowerCase()) ||
-        p.fine.driver.profile.fullName.toLowerCase().includes(search.toLowerCase());
+        p.fineReferenceNumber.toLowerCase().includes(search.toLowerCase()) ||
+        p.driverName.toLowerCase().includes(search.toLowerCase());
       const matchesMethod = methodFilter === 'All' || p.paymentMethod === methodFilter;
       return matchesSearch && matchesMethod;
     });
@@ -115,14 +115,14 @@ export default function Payments() {
               {paginated.map((payment) => (
                 <tr key={payment.id}>
                   <td><span className="fine-ref">{payment.transactionReference}</span></td>
-                  <td><span className="fine-ref" style={{ background: 'var(--status-success-muted)', color: 'var(--status-success)' }}>{payment.fine.referenceNumber}</span></td>
+                  <td><span className="fine-ref" style={{ background: 'var(--status-success-muted)', color: 'var(--status-success)' }}>{payment.fineReferenceNumber}</span></td>
                   <td>
                     <div className="fine-driver">
-                      <span className="fine-driver__name">{payment.fine.driver.profile.fullName}</span>
-                      <span className="fine-driver__license">{payment.fine.licenseNumber}</span>
+                      <span className="fine-driver__name">{payment.driverName}</span>
+                      <span className="fine-driver__license">{payment.vehicleNumber || '—'}</span>
                     </div>
                   </td>
-                  <td>{payment.fine.category.description}</td>
+                  <td>{payment.categoryDescription}</td>
                   <td><span className="fine-amount">{formatCurrency(payment.amountPaid)}</span></td>
                   <td>
                     <span className={`method-badge method-badge--${payment.paymentMethod.toLowerCase()}`}>

@@ -7,9 +7,9 @@ import {
   FileText, DollarSign, Clock, TrendingUp,
   ArrowUpRight, ArrowDownRight,
 } from 'lucide-react';
-import { fetchDashboardStats, fetchDistrictCollections } from '../services/adminApi';
-import { mockMonthlyCollections, mockCategoryBreakdown } from '../services/mockData';
-import type { DashboardStats, DistrictCollection } from '../types';
+import { fetchAllFines } from '../services/fineApi';
+import { fetchAllCategories } from '../services/categoryApi';
+import type { DashboardStats, DistrictCollection, Fine, FineCategory, CategoryBreakdown, MonthlyCollection } from '../types';
 import './Dashboard.css';
 
 function formatCurrency(value: number): string {
@@ -43,14 +43,92 @@ function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: 
 export default function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [districts, setDistricts] = useState<DistrictCollection[]>([]);
+  const [categoryBreakdown, setCategoryBreakdown] = useState<CategoryBreakdown[]>([]);
+  const [monthlyCollections, setMonthlyCollections] = useState<MonthlyCollection[]>([]);
   const [provinceFilter, setProvinceFilter] = useState('All');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
-      const [s, d] = await Promise.all([fetchDashboardStats(), fetchDistrictCollections()]);
-      setStats(s);
-      setDistricts(d);
+      try {
+        const [fines, categories] = await Promise.all([fetchAllFines(), fetchAllCategories()]);
+
+        // Compute dashboard stats from real fines
+        const totalFinesIssued = fines.length;
+        const pendingFines = fines.filter((f: Fine) => f.status === 'PENDING').length;
+        const paidFines = fines.filter((f: Fine) => f.status === 'PAID');
+        const totalCollected = paidFines.reduce((sum: number, f: Fine) => sum + f.amount, 0);
+        const collectionRate = totalFinesIssued > 0
+          ? Math.round(((totalFinesIssued - pendingFines) / totalFinesIssued) * 1000) / 10
+          : 0;
+
+        setStats({
+          totalFinesIssued,
+          totalCollected,
+          pendingFines,
+          collectionRate,
+          totalFinesIssuedChange: 0,
+          totalCollectedChange: 0,
+          pendingFinesChange: 0,
+          collectionRateChange: 0,
+        });
+
+        // Compute district collections from fines
+        const districtMap = new Map<string, { province: string; total: number; collected: number; pending: number }>();
+        fines.forEach((f: Fine) => {
+          const dName = f.districtName || 'Unknown';
+          const pName = f.provinceName || 'Unknown';
+          const existing = districtMap.get(dName) || { province: pName, total: 0, collected: 0, pending: 0 };
+          existing.total += 1;
+          if (f.status === 'PAID') existing.collected += f.amount;
+          if (f.status === 'PENDING') existing.pending += f.amount;
+          districtMap.set(dName, existing);
+        });
+        setDistricts(Array.from(districtMap.entries()).map(([name, d]) => ({
+          district: name,
+          province: d.province,
+          totalFines: d.total,
+          totalCollected: d.collected,
+          pendingAmount: d.pending,
+          collectionRate: d.total > 0 ? Math.round((d.collected / ((d.collected + d.pending) || 1)) * 1000) / 10 : 0,
+        })));
+
+        // Compute category breakdown from fines + categories
+        const colors = ['#6366f1', '#8b5cf6', '#a78bfa', '#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#14b8a6', '#f97316'];
+        const catBreakdown: CategoryBreakdown[] = categories.map((cat: FineCategory, i: number) => {
+          const catFines = fines.filter((f: Fine) => f.category.category === cat.category);
+          return {
+            category: cat.description,
+            count: catFines.length,
+            amount: catFines.reduce((s: number, f: Fine) => s + f.amount, 0),
+            color: colors[i % colors.length],
+          };
+        }).filter((c: CategoryBreakdown) => c.count > 0);
+        setCategoryBreakdown(catBreakdown);
+
+        // Compute monthly collections from fines
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const monthMap = new Map<string, { collected: number; issued: number }>();
+        fines.forEach((f: Fine) => {
+          const d = new Date(f.issuedAt);
+          const key = months[d.getMonth()];
+          const existing = monthMap.get(key) || { collected: 0, issued: 0 };
+          existing.issued += 1;
+          if (f.status === 'PAID') existing.collected += f.amount;
+          monthMap.set(key, existing);
+        });
+        setMonthlyCollections(months.filter(m => monthMap.has(m)).map(m => ({
+          month: m,
+          ...monthMap.get(m)!,
+        })));
+
+      } catch (err) {
+        console.error('Failed to load dashboard data:', err);
+        setStats({
+          totalFinesIssued: 0, totalCollected: 0, pendingFines: 0, collectionRate: 0,
+          totalFinesIssuedChange: 0, totalCollectedChange: 0, pendingFinesChange: 0, collectionRateChange: 0,
+        });
+      }
       setLoading(false);
     }
     load();
@@ -135,7 +213,7 @@ export default function Dashboard() {
             </div>
           </div>
           <ResponsiveContainer width="100%" height={280}>
-            <AreaChart data={mockMonthlyCollections}>
+            <AreaChart data={monthlyCollections}>
               <defs>
                 <linearGradient id="colorCollected" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
@@ -160,15 +238,15 @@ export default function Dashboard() {
           </div>
           <ResponsiveContainer width="100%" height={180}>
             <PieChart>
-              <Pie data={mockCategoryBreakdown.slice(0, 6)} innerRadius={55} outerRadius={80} paddingAngle={3} dataKey="count" stroke="none">
-                {mockCategoryBreakdown.slice(0, 6).map((entry, idx) => (
+              <Pie data={categoryBreakdown.slice(0, 6)} innerRadius={55} outerRadius={80} paddingAngle={3} dataKey="count" stroke="none">
+                {categoryBreakdown.slice(0, 6).map((entry, idx) => (
                   <Cell key={idx} fill={entry.color} />
                 ))}
               </Pie>
             </PieChart>
           </ResponsiveContainer>
           <div className="category-legend">
-            {mockCategoryBreakdown.slice(0, 6).map((cat) => (
+            {categoryBreakdown.slice(0, 6).map((cat) => (
               <div key={cat.category} className="category-legend__item">
                 <div className="category-legend__left">
                   <div className="category-legend__dot" style={{ background: cat.color }} />

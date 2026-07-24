@@ -40,10 +40,11 @@ export interface FineCategory {
   standardAmount: number;
 }
 
+// ── Fine type used by UI components (nested shape) ──
 export interface Fine {
   id: number;
   referenceNumber: string;
-  licenseNumber: string;
+  vehicleNumber: string;
   driver: User;
   category: FineCategory;
   officer: User;
@@ -51,13 +52,50 @@ export interface Fine {
   status: FineStatus;
   issuedAt: string;
   dueAt: string;
-  district?: District;
+  districtName?: string;
+  provinceName?: string;
 }
 
+// ── Payment type used by UI components (nested shape) ──
 export interface Payment {
   id: number;
-  fine: Fine;
   transactionReference: string;
+  fineReferenceNumber: string;
+  driverName: string;
+  vehicleNumber: string;
+  categoryDescription: string;
+  paymentMethod: PaymentMethod;
+  amountPaid: number;
+  paidAt: string;
+}
+
+// ============================================
+// Backend Response DTOs (flat, from API)
+// ============================================
+
+export interface BackendFineResponse {
+  referenceNumber: string;
+  vehicleNumber: string;
+  driverName: string;
+  driverPhone: string;
+  category: string;
+  categoryDescription: string;
+  officerName: string;
+  officerBadgeNumber: string;
+  districtName: string;
+  provinceName: string;
+  amount: number;
+  status: FineStatus;
+  issuedAt: string;
+  dueAt: string;
+}
+
+export interface BackendPaymentResponse {
+  id: number;
+  transactionReference: string;
+  fineReferenceNumber: string;
+  driverName: string;
+  categoryDescription: string;
   paymentMethod: PaymentMethod;
   amountPaid: number;
   paidAt: string;
