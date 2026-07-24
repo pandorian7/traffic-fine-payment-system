@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { fetchAllCategories } from '../services/categoryApi';
 import { fetchAllFines } from '../services/fineApi';
-import { mockCategoryBreakdown } from '../services/mockData';
 import type { FineCategory, Fine } from '../types';
 import './Categories.css';
 
@@ -35,16 +34,13 @@ export default function Categories() {
   }
 
   const categoryStats = categories.map((cat) => {
-    const finesForCat = fines.filter((f) => f.category.id === cat.id);
+    const finesForCat = fines.filter((f) => f.category.category === cat.category);
     const paidCount = finesForCat.filter((f) => f.status === 'PAID').length;
-    const breakdown = mockCategoryBreakdown.find(
-      (b) => b.category.toLowerCase().includes(cat.description.split(' ')[0].toLowerCase())
-    );
     return {
       ...cat,
       totalFines: finesForCat.length,
       paidFines: paidCount,
-      totalCollected: breakdown?.amount || paidCount * cat.standardAmount,
+      totalCollected: paidCount * cat.standardAmount,
     };
   });
 

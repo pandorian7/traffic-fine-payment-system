@@ -2,7 +2,6 @@ import { useState, useMemo, useEffect } from 'react';
 import { Search, Eye, ChevronLeft, ChevronRight, X, Download } from 'lucide-react';
 import { fetchAllFines } from '../services/fineApi';
 import { fetchAllCategories } from '../services/categoryApi';
-import { mockPayments } from '../services/mockData';
 import type { Fine, FineCategory } from '../types';
 import './Fines.css';
 
@@ -50,7 +49,7 @@ export default function Fines() {
       const matchesSearch =
         fine.referenceNumber.toLowerCase().includes(search.toLowerCase()) ||
         fine.driver.profile.fullName.toLowerCase().includes(search.toLowerCase()) ||
-        fine.licenseNumber.toLowerCase().includes(search.toLowerCase());
+        fine.vehicleNumber.toLowerCase().includes(search.toLowerCase());
       const matchesStatus = statusFilter === 'All' || fine.status === statusFilter;
       const matchesCategory = categoryFilter === 'All' || fine.category.category === categoryFilter;
       return matchesSearch && matchesStatus && matchesCategory;
@@ -60,7 +59,7 @@ export default function Fines() {
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
   const paginated = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
-  const getPayment = (fineId: number) => mockPayments.find((p) => p.fine.id === fineId);
+
 
   if (loading) {
     return (
@@ -76,7 +75,7 @@ export default function Fines() {
         <div className="fines-toolbar__left">
           <div className="fines-toolbar__search">
             <Search size={15} className="fines-toolbar__search-icon" />
-            <input type="text" className="fines-toolbar__search-input" placeholder="Search by reference, name, or license..."
+            <input type="text" className="fines-toolbar__search-input" placeholder="Search by reference, name, or vehicle..."
               value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }} id="fines-search" />
           </div>
           <select className="filter-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }} id="status-filter">
@@ -113,7 +112,7 @@ export default function Fines() {
                   <td>
                     <div className="fine-driver">
                       <span className="fine-driver__name">{fine.driver.profile.fullName}</span>
-                      <span className="fine-driver__license">{fine.licenseNumber}</span>
+                      <span className="fine-driver__license">{fine.vehicleNumber}</span>
                     </div>
                   </td>
                   <td>{fine.category.description}</td>
@@ -170,8 +169,8 @@ export default function Fines() {
                   <span className="detail-item__value">{selectedFine.driver.profile.fullName}</span>
                 </div>
                 <div className="detail-item">
-                  <span className="detail-item__label">License Number</span>
-                  <span className="detail-item__value">{selectedFine.licenseNumber}</span>
+                  <span className="detail-item__label">Vehicle Number</span>
+                  <span className="detail-item__value">{selectedFine.vehicleNumber}</span>
                 </div>
                 <div className="detail-item">
                   <span className="detail-item__label">Category</span>
@@ -207,16 +206,13 @@ export default function Fines() {
                     <div className="timeline__label">Fine Issued</div>
                     <div className="timeline__date">{formatDate(selectedFine.issuedAt)}</div>
                   </div>
-                  {selectedFine.status === 'PAID' && (() => {
-                    const payment = getPayment(selectedFine.id);
-                    return (
+                  {selectedFine.status === 'PAID' && (
                       <div className="timeline__item">
                         <div className="timeline__dot timeline__dot--active" />
-                        <div className="timeline__label">Payment Received ({payment?.paymentMethod})</div>
-                        <div className="timeline__date">{payment ? formatDate(payment.paidAt) : '—'}</div>
+                        <div className="timeline__label">Payment Received</div>
+                        <div className="timeline__date">Paid</div>
                       </div>
-                    );
-                  })()}
+                  )}
                   {selectedFine.status === 'PENDING' && (
                     <div className="timeline__item">
                       <div className="timeline__dot timeline__dot--pending" />
