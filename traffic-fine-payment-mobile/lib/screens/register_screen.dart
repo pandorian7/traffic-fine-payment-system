@@ -14,6 +14,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final password = TextEditingController();
   final confirmPassword = TextEditingController();
   final phoneNumber = TextEditingController();
+  final licenseNumber = TextEditingController();
+  final nic = TextEditingController();
   bool loading = false;
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
@@ -23,10 +25,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email.text.isEmpty ||
         password.text.isEmpty ||
         confirmPassword.text.isEmpty ||
-        phoneNumber.text.isEmpty) {
+        phoneNumber.text.isEmpty ||
+        licenseNumber.text.isEmpty ||
+        nic.text.isEmpty) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('All fields are required')));
+      return;
+    }
+
+    // Sri Lankan mobile regex: ^(?:\+94|0)?7\d{8}$
+    if (!RegExp(r'^(?:\+94|0)?7\d{8}$').hasMatch(phoneNumber.text.trim())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Invalid Sri Lankan mobile number (e.g. 0771234567)')),
+      );
+      return;
+    }
+
+    // License: ^[A-Za-z]\d{7}$
+    if (!RegExp(r'^[A-Za-z]\d{7}$').hasMatch(licenseNumber.text.trim())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Invalid license format (expected: B1234567)')),
+      );
+      return;
+    }
+
+    // NIC: ^(?:\d{9}[VvXx]|\d{12})$
+    if (!RegExp(r'^(?:\d{9}[VvXx]|\d{12})$').hasMatch(nic.text.trim())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Invalid NIC format (expected 9 digits + V/X or 12 digits)')),
+      );
       return;
     }
 
@@ -45,6 +73,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         password: password.text.trim(),
         fullName: name.text.trim(),
         phoneNumber: phoneNumber.text.trim(),
+        licenseNumber: licenseNumber.text.trim(),
+        nic: nic.text.trim(),
       );
 
       if (!mounted) return;
@@ -67,9 +97,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Registration failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not reach the server. Please try again.'),
+        ),
+      );
     }
 
     if (mounted) {
@@ -176,6 +208,76 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   fillColor: Colors.white,
                   contentPadding: const EdgeInsets.symmetric(vertical: 16),
                   hintText: "Enter your phone number (e.g. 0771234567)",
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Driving License Number Input Field
+              const Text(
+                "DRIVING LICENSE NUMBER",
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey,
+                  letterSpacing: 1,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: licenseNumber,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(
+                    Icons.badge_outlined,
+                    color: Colors.grey,
+                    size: 20,
+                  ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                  hintText: "Enter your driving license number (e.g. B1234567)",
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // NIC Input Field
+              const Text(
+                "NIC NUMBER",
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey,
+                  letterSpacing: 1,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: nic,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(
+                    Icons.perm_identity_outlined,
+                    color: Colors.grey,
+                    size: 20,
+                  ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                  hintText: "Enter your NIC number (e.g. 123456789V or 12 digits)",
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: const BorderSide(color: Color(0xFFE2E8F0)),

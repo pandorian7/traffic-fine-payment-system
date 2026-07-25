@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/fine_service.dart';
 import '../services/auth_service.dart';
-import '../widgets/bottom_navbar.dart';
 
 class PoliceHomeScreen extends StatefulWidget {
   const PoliceHomeScreen({super.key});
@@ -112,23 +111,7 @@ class _PoliceHomeScreenState extends State<PoliceHomeScreen> {
     pendingCount = pending;
   }
 
-  void _handleNavBar(int index) {
-    switch (index) {
-      case 0:
-        // Already on home
-        break;
-      case 1:
-        // No search functionality for police in this mock, could map to issue fine
-        Navigator.pushNamed(context, '/issue-fine');
-        break;
-      case 2:
-        // History
-        break;
-      case 3:
-        Navigator.pushNamed(context, '/profile');
-        break;
-    }
-  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -393,8 +376,6 @@ class _PoliceHomeScreenState extends State<PoliceHomeScreen> {
           ],
         ),
       ),
-      // Styled Modern Bottom Navigation Bar
-      bottomNavigationBar: BottomNavBar(currentIndex: 0, onTap: _handleNavBar),
     );
   }
 

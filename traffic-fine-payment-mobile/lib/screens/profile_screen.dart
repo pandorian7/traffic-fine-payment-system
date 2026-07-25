@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/api_client.dart';
 import '../services/auth_service.dart';
-import '../widgets/bottom_navbar.dart';
 import '../core/storage_service.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -63,25 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Navigator.pushReplacementNamed(context, '/login');
   }
 
-  void _handleNavBar(int index) {
-    switch (index) {
-      case 0:
-        if (_userRole == 'Police Officer') {
-          Navigator.pushNamed(context, '/police-home');
-        } else {
-          Navigator.pushNamed(context, '/home');
-        }
-        break;
-      case 1:
-        Navigator.pushNamed(context, '/search');
-        break;
-      case 2:
-        Navigator.pushNamed(context, '/payment-history');
-        break;
-      case 3:
-        break;
-    }
-  }
+
 
   String _getInitials(String? name) {
     if (name == null || name.isEmpty) return "DR";
@@ -197,7 +178,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ),
-      bottomNavigationBar: BottomNavBar(currentIndex: 3, onTap: _handleNavBar),
     );
   }
 

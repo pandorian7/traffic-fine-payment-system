@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart' show ApiException;
 import '../services/fine_service.dart';
-import '../widgets/bottom_navbar.dart';
 
 class FineSearchScreen extends StatefulWidget {
   const FineSearchScreen({super.key});
@@ -80,23 +79,6 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
       }
     } finally {
       if (mounted) setState(() => loading = false);
-    }
-  }
-
-  void _handleNavBar(int index) {
-    switch (index) {
-      case 0:
-        Navigator.pushNamed(context, '/home');
-        break;
-      case 1:
-        // Already on search
-        break;
-      case 2:
-        Navigator.pushNamed(context, '/payment-history');
-        break;
-      case 3:
-        Navigator.pushNamed(context, '/profile');
-        break;
     }
   }
 
@@ -298,7 +280,8 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavBar(currentIndex: 1, onTap: _handleNavBar),
+      // No bottom navigation here: this screen is a tab inside DashboardScreen,
+      // which owns the nav bar. Rendering one here would stack two.
     );
   }
 }

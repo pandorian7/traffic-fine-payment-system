@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'env.dart';
 import 'storage_service.dart';
 
 /// Thin Dio wrapper around the TrafficSL backend.
@@ -12,9 +13,16 @@ class ApiClient {
   static String? _cookie;
 
   static Future<void> init() async {
+    // 10.0.2.2 is the Android emulator's alias for the host machine; override
+    // API_BASE_URL in .env when running on a physical device.
+    final baseUrl = Env.get(
+      'API_BASE_URL',
+      fallback: 'http://10.0.2.2:8080/api',
+    );
+
     dio = Dio(
       BaseOptions(
-        baseUrl: "http://10.0.2.2:8080/api",
+        baseUrl: baseUrl,
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 10),
         headers: {

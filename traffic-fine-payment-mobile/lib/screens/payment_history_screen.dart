@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../services/fine_service.dart';
-import '../widgets/bottom_navbar.dart';
 
 class PaymentHistoryScreen extends StatefulWidget {
   const PaymentHistoryScreen({super.key});
@@ -55,21 +54,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
     }
   }
 
-  void _handleNavBar(int index) {
-    switch (index) {
-      case 0:
-        Navigator.pushNamed(context, '/home');
-        break;
-      case 1:
-        Navigator.pushNamed(context, '/search');
-        break;
-      case 2:
-        break; // Already on payment history
-      case 3:
-        Navigator.pushNamed(context, '/profile');
-        break;
-    }
-  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -181,7 +166,6 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                     },
                   ),
                 ),
-      bottomNavigationBar: BottomNavBar(currentIndex: 2, onTap: _handleNavBar),
     );
   }
 }

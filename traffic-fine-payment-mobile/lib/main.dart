@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'core/routes.dart';
 import 'core/api_client.dart';
 
+import 'core/env.dart';
+
 void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-   WidgetsFlutterBinding.ensureInitialized();
-
+  await Env.load();
   await ApiClient.init();
 
   runApp(const TrafficFineApp());
