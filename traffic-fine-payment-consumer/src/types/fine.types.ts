@@ -46,8 +46,8 @@ export interface FineCategory {
 
 // ── POST /api/fines/lookup request ─────────────────────────────
 export interface FineLookupRequest {
-  referenceNumber: string;    // UUID string
-  categoryId: number;
+  reference_number: string;   // UUID string — snake_case on the wire
+  category_id: number;
 }
 
 // ── POST /api/fines/lookup response (FineResponse DTO) ─────────
@@ -70,9 +70,9 @@ export interface FineResponse {
 
 // ── POST /api/payments request ──────────────────────────────────
 export interface PaymentRequest {
-  referenceNumber: string;
-  categoryId: number;
-  paymentMethod: PaymentMethod;
+  reference_number: string;   // snake_case on the wire
+  category_id: number;
+  payment_method: PaymentMethod;
 }
 
 // ── POST /api/payments response (PaymentResponse DTO) ──────────
