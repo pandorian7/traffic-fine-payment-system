@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../core/storage_service.dart';
+import '../services/fine_service.dart';
+import '../services/auth_service.dart';
 import '../widgets/bottom_navbar.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -10,8 +11,55 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  void logout(BuildContext context) async {
-    await StorageService.clear();
+  List<dynamic> fines = [];
+  bool loading = true;
+  double totalOutstanding = 0.0;
+  int unpaidCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    loadFines();
+  }
+
+  Future<void> loadFines() async {
+    setState(() => loading = true);
+    try {
+      final fetchedFines = await FineService.getDriverFines();
+      if (fetchedFines.isNotEmpty) {
+        setState(() {
+          fines = fetchedFines;
+          calculateOutstanding();
+        });
+      } else {
+        setState(() {
+          fines = [];
+          calculateOutstanding();
+        });
+      }
+    } catch (e) {
+      debugPrint("Failed to load fines: $e");
+    } finally {
+      setState(() => loading = false);
+    }
+  }
+
+  void calculateOutstanding() {
+    double total = 0.0;
+    int count = 0;
+    for (var fine in fines) {
+      if (fine['status'] == 'PENDING') {
+        total += (fine['amount'] as num).toDouble();
+        count++;
+      }
+    }
+    totalOutstanding = total;
+    unpaidCount = count;
+  }
+
+  void logout() async {
+    await AuthService.logout();
+    if (!mounted) return;
     Navigator.pushReplacementNamed(context, '/login');
   }
 
@@ -52,15 +100,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            "Good morning",
+                            "Welcome back",
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.2),
+                              color: Colors.white.withValues(alpha: 0.6),
                               fontSize: 14,
                             ),
                           ),
                           const SizedBox(height: 4),
                           const Text(
-                            "Nimal Perera", // Hardcoded per UI
+                            "Driver Account", // Role description
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 22,
@@ -75,11 +123,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         height: 44,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.8),
+                          color: Colors.white.withValues(alpha: 0.2),
                         ),
                         child: const Center(
                           child: Text(
-                            "NP",
+                            "DR",
                             style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
@@ -95,10 +143,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1E88e5).withValues(alpha: 0.4),
+                      color: const Color(0xFF1E88E5).withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: Colors.white.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Column(
@@ -107,14 +155,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text(
                           "Outstanding Fines",
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.2),
+                            color: Colors.white.withValues(alpha: 0.6),
                             fontSize: 13,
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          "Rs. 5,000",
-                          style: TextStyle(
+                        Text(
+                          "Rs. ${totalOutstanding.toStringAsFixed(0)}",
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
@@ -122,9 +170,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          "1 unpaid violation",
+                          "$unpaidCount unpaid violation${unpaidCount == 1 ? '' : 's'}",
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.3),
+                            color: Colors.white.withValues(alpha: 0.6),
                             fontSize: 12,
                           ),
                         ),
@@ -146,81 +194,107 @@ class _HomeScreenState extends State<HomeScreen> {
                     topRight: Radius.circular(30),
                   ),
                 ),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Grid Cards Selection
-                      GridView.count(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 16,
-                        mainAxisSpacing: 16,
-                        childAspectRatio: 1.3,
-                        children: [
-                          _buildGridItem(
-                            icon: Icons.search,
-                            label: "Search Fine",
-                            isActive: true,
-                            onTap: () =>
-                                Navigator.pushNamed(context, '/search'),
-                          ),
-                          _buildGridItem(
-                            icon: Icons.history,
-                            label: "History",
-                            onTap: () =>
-                                Navigator.pushNamed(context, '/history'),
-                          ),
-                          _buildGridItem(
-                            icon: Icons.qr_code_scanner,
-                            label: "Scan QR",
-                            onTap: () {},
-                          ),
-                          _buildGridItem(
-                            icon: Icons.person_outline,
-                            label: "Profile",
-                            onTap: () =>
-                                Navigator.pushNamed(context, '/profile'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 32),
+                child: loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : RefreshIndicator(
+                        onRefresh: loadFines,
+                        child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Grid Cards Selection
+                              GridView.count(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 16,
+                                mainAxisSpacing: 16,
+                                childAspectRatio: 1.3,
+                                children: [
+                                  _buildGridItem(
+                                    icon: Icons.search,
+                                    label: "Search Fine",
+                                    isActive: true,
+                                    onTap: () =>
+                                        Navigator.pushNamed(context, '/search'),
+                                  ),
+                                  _buildGridItem(
+                                    icon: Icons.history,
+                                    label: "History",
+                                    onTap: () =>
+                                        Navigator.pushNamed(context, '/history'),
+                                  ),
+                                  _buildGridItem(
+                                    icon: Icons.qr_code_scanner,
+                                    label: "Scan QR",
+                                    onTap: () {},
+                                  ),
+                                  _buildGridItem(
+                                    icon: Icons.person_outline,
+                                    label: "Profile",
+                                    onTap: () =>
+                                        Navigator.pushNamed(context, '/profile'),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 32),
 
-                      // Recent Activity Header Title Text
-                      const Text(
-                        "RECENT ACTIVITY",
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.grey,
-                          letterSpacing: 0.5,
+                              // Recent Activity Header Title Text
+                              const Text(
+                                "RECENT ACTIVITY",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.grey,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+
+                              if (fines.isEmpty)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 20.0),
+                                  child: Center(
+                                    child: Text(
+                                      "No recent violations found",
+                                      style: TextStyle(color: Colors.grey),
+                                    ),
+                                  ),
+                                )
+                              else
+                                ListView.separated(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: fines.length,
+                                  separatorBuilder: (context, index) =>
+                                      const Divider(height: 24, color: Color(0xFFEDF2F7)),
+                                  itemBuilder: (context, index) {
+                                    final fine = fines[index];
+                                    final isPaid = fine['status'] == 'PAID';
+                                    return GestureDetector(
+                                      onTap: () {
+                                        Navigator.pushNamed(
+                                          context,
+                                          '/details',
+                                          arguments: fine,
+                                        );
+                                      },
+                                      child: _buildActivityRow(
+                                        fine['reference_number']?.toString() ?? '',
+                                        fine['category_description']?.toString() ?? 'Traffic Violation',
+                                        "Rs. ${(fine['amount'] as num).toDouble().toStringAsFixed(0)}",
+                                        fine['status']?.toString() ?? 'PENDING',
+                                        isPaid ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                                      ),
+                                    );
+                                  },
+                                ),
+                            ],
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 16),
-
-                      // Activity Violation Row 1 (Pending)
-                      _buildActivityRow(
-                        "TRF001",
-                        "Speeding violation",
-                        "Rs. 5,000",
-                        "Pending",
-                        const Color(0xFFF59E0B),
-                      ),
-                      const Divider(height: 24, color: Color(0xFFEDF2F7)),
-
-                      // Activity Violation Row 2 (Paid)
-                      _buildActivityRow(
-                        "TRF982",
-                        "Speeding violation",
-                        "Rs. 2,500",
-                        "Paid",
-                        const Color(0xFF10B981),
-                      ),
-                    ],
-                  ),
-                ),
               ),
             ),
           ],

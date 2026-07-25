@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../core/storage_service.dart';
+import '../services/auth_service.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -11,32 +11,47 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   // Prefilled with your UI values as hardcode placeholders
-  final email = TextEditingController(text: "officer@police.lk");
-  final password = TextEditingController(text: "••••••••");
+  final email = TextEditingController(); 
+  final password = TextEditingController();
   bool loading = false;
+  String selectedRole = 'Driver';
 
   void login() async {
+    if (email.text.isEmpty || password.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter email and password')),
+      );
+      return;
+    }
+
     setState(() => loading = true);
 
     try {
-      // Keep existing api storage logic intact
-      /*
-      final response = await ApiClient.dio.post("/auth/login", data: {
-        "email": email.text,
-        "password": password.text
-      });
-      String token = response.data["token"];
-      await StorageService.saveToken(token);
-      */
-
-      // Hardcoded execution fallback for dynamic UI testing without a live backend
-      await StorageService.saveToken("mock_token_sri_lanka_police");
-      Navigator.pushReplacementNamed(context, '/home');
+      final success = await AuthService.login(email.text, password.text, selectedRole);
+      if (success) {
+        if (!mounted) return;
+        if (selectedRole == 'Police Officer') {
+          Navigator.pushReplacementNamed(context, '/police-home');
+        } else {
+          Navigator.pushReplacementNamed(context, '/home');
+        }
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Login failed: Invalid email or password')),
+        );
+      }
     } catch (e) {
       debugPrint("Login failed: $e");
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Login failed: $e')),
+      );
     }
 
-    setState(() => loading = false);
+    if (mounted) {
+      setState(() => loading = false);
+    }
   }
 
   @override
@@ -78,7 +93,103 @@ class _LoginScreenState extends State<LoginScreen> {
                 "Sign in to manage traffic fines",
                 style: TextStyle(fontSize: 14, color: Colors.grey),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 32),
+
+              // Role Selector
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            selectedRole = 'Driver';
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            color: selectedRole == 'Driver'
+                                ? Colors.white
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                            boxShadow: selectedRole == 'Driver'
+                                ? [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.05),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    )
+                                  ]
+                                : [],
+                          ),
+                          child: Center(
+                            child: Text(
+                              "Driver",
+                              style: TextStyle(
+                                fontWeight: selectedRole == 'Driver'
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                color: selectedRole == 'Driver'
+                                    ? const Color(0xFF0077E6)
+                                    : Colors.grey,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            selectedRole = 'Police Officer';
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            color: selectedRole == 'Police Officer'
+                                ? Colors.white
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                            boxShadow: selectedRole == 'Police Officer'
+                                ? [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.05),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    )
+                                  ]
+                                : [],
+                          ),
+                          child: Center(
+                            child: Text(
+                              "Police Officer",
+                              style: TextStyle(
+                                fontWeight: selectedRole == 'Police Officer'
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                color: selectedRole == 'Police Officer'
+                                    ? const Color(0xFF0077E6)
+                                    : Colors.grey,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 32),
 
               // Email Input Field
               const Text(
@@ -197,35 +308,36 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Register New User Link
-              Center(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      "New user? ",
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => RegisterScreen(),
+              // Register New User Link (Only for Drivers)
+              if (selectedRole == 'Driver')
+                Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        "New user? ",
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => RegisterScreen(),
+                            ),
+                          );
+                        },
+                        child: const Text(
+                          "Register",
+                          style: TextStyle(
+                            color: Color(0xFF0077E6),
+                            fontWeight: FontWeight.bold,
                           ),
-                        );
-                      },
-                      child: const Text(
-                        "Register",
-                        style: TextStyle(
-                          color: Color(0xFF0077E6),
-                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),

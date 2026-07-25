@@ -30,20 +30,40 @@ class _FineDetailsScreenState extends State<FineDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Gracefully parse route data arguments with fallback hardcoded UI mock records
+    // Accept both route args and widget constructor fine data
     final routeArgs =
         ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
     final Map<String, dynamic> data =
         routeArgs ??
+        (widget.fine as Map<String, dynamic>?) ??
         {
           'reference_number': 'TRF001',
           'violation': 'Speeding (75 km/h zone)',
-          'amount': '5,000',
-          'district': 'Galle, Southern',
-          'officer': 'Inspector S. Fernando',
+          'category_description': 'Speeding violation',
+          'amount': 5000.0,
+          'district_name': 'Galle, Southern',
+          'officer_name': 'Inspector S. Fernando',
           'category': 'SPD-A2',
-          'issued_date': '12 May 2026',
+          'issued_at': '12 May 2026',
+          'status': 'PENDING',
         };
+
+    // Normalise field names from both backend response and mock data
+    final refNumber =
+        data['reference_number']?.toString() ?? data['referenceNumber']?.toString() ?? 'N/A';
+    final violation =
+        data['violation']?.toString() ?? data['category_description']?.toString() ?? 'Traffic Violation';
+    final amount = (data['amount'] as num?)?.toDouble() ?? 0.0;
+    final district =
+        data['district_name']?.toString() ?? data['district']?.toString() ?? 'N/A';
+    final officer =
+        data['officer_name']?.toString() ?? data['officer']?.toString() ?? 'N/A';
+    final category =
+        data['category']?.toString() ?? 'N/A';
+    final issuedDate =
+        data['issued_at']?.toString() ?? data['issued_date']?.toString() ?? 'N/A';
+    final status = data['status']?.toString() ?? 'PENDING';
+    final isPending = status == 'PENDING';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFF),
@@ -73,7 +93,7 @@ class _FineDetailsScreenState extends State<FineDetailsScreen> {
               ),
               child: Column(
                 children: [
-                  // Blue Summary Bill Box Header Block
+                  // Blue Summary Card Header
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(24),
@@ -90,7 +110,7 @@ class _FineDetailsScreenState extends State<FineDetailsScreen> {
                             Text(
                               "TOTAL DUE",
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.2),
+                                color: Colors.white.withValues(alpha: 0.7),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 0.5,
@@ -102,12 +122,14 @@ class _FineDetailsScreenState extends State<FineDetailsScreen> {
                                 vertical: 6,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF59E0B),
+                                color: isPending
+                                    ? const Color(0xFFF59E0B)
+                                    : const Color(0xFF10B981),
                                 borderRadius: BorderRadius.circular(20),
                               ),
-                              child: const Text(
-                                "PENDING",
-                                style: TextStyle(
+                              child: Text(
+                                status,
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -118,7 +140,7 @@ class _FineDetailsScreenState extends State<FineDetailsScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          "Rs. ${data['amount']}",
+                          "Rs. ${amount.toStringAsFixed(0)}",
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 32,
@@ -127,9 +149,9 @@ class _FineDetailsScreenState extends State<FineDetailsScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          "Ref: ${data['reference_number']} · Issued ${data['issued_date'] ?? '12 May 2026'}",
+                          "Ref: $refNumber · Issued $issuedDate",
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.2),
+                            color: Colors.white.withValues(alpha: 0.7),
                             fontSize: 13,
                           ),
                         ),
@@ -138,63 +160,48 @@ class _FineDetailsScreenState extends State<FineDetailsScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Metadata Detail Rows
-                  _buildDetailCard(
-                    Icons.description_outlined,
-                    "Violation",
-                    data['violation'],
-                  ),
-                  _buildDetailCard(
-                    Icons.location_on_outlined,
-                    "District",
-                    data['district'] ?? "Galle, Southern",
-                  ),
-                  _buildDetailCard(
-                    Icons.person_outline,
-                    "Officer",
-                    data['officer'] ?? "Inspector S. Fernando",
-                  ),
-                  _buildDetailCard(
-                    Icons.credit_card_outlined,
-                    "Category",
-                    data['category'] ?? "SPD-A2",
-                  ),
+                  // Detail Cards
+                  _buildDetailCard(Icons.description_outlined, "Violation", violation),
+                  _buildDetailCard(Icons.location_on_outlined, "District", district),
+                  _buildDetailCard(Icons.person_outline, "Officer", officer),
+                  _buildDetailCard(Icons.credit_card_outlined, "Category", category),
                 ],
               ),
             ),
           ),
 
-          // Action Execution Footer Panel Block
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24.0,
-              vertical: 16.0,
-            ),
-            child: SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pushNamed(context, '/payment', arguments: data);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0077E6),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+          // Pay Now Button (only shown for pending fines)
+          if (isPending)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 24.0,
+                vertical: 16.0,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pushNamed(context, '/payment', arguments: data);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0077E6),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    elevation: 0,
                   ),
-                  elevation: 0,
-                ),
-                child: Text(
-                  "Pay Now · Rs. ${data['amount']}",
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                  child: Text(
+                    "Pay Now · Rs. ${amount.toStringAsFixed(0)}",
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
         ],
       ),
       bottomNavigationBar: BottomNavBar(currentIndex: 0, onTap: _handleNavBar),
