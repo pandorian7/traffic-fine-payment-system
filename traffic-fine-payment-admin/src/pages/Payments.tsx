@@ -48,6 +48,31 @@ export default function Payments() {
   const webCount = payments.filter((p) => p.paymentMethod === 'WEB').length;
   const mobileCount = payments.filter((p) => p.paymentMethod === 'MOBILE').length;
 
+  const handleExportCSV = () => {
+    if (!filtered.length) return;
+
+    const headers = ['Transaction Ref', 'Fine Ref', 'Driver Name', 'Vehicle Number', 'Category', 'Amount (Rs)', 'Method', 'Paid Date'];
+    const rows = filtered.map((p) => [
+      `"${p.transactionReference}"`,
+      `"${p.fineReferenceNumber}"`,
+      `"${p.driverName.replace(/"/g, '""')}"`,
+      `"${(p.vehicleNumber || '').replace(/"/g, '""')}"`,
+      `"${(p.categoryDescription || '').replace(/"/g, '""')}"`,
+      p.amountPaid,
+      p.paymentMethod,
+      `"${formatDate(p.paidAt)}"`,
+    ]);
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `payments_export_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   if (loading) {
     return (
       <div className="payments-page">
@@ -99,7 +124,7 @@ export default function Payments() {
         </div>
         <div className="fines-toolbar__right">
           <span className="fines-toolbar__count">{filtered.length} payments</span>
-          <button className="btn btn--ghost btn--sm"><Download size={14} /> Export</button>
+          <button className="btn btn--ghost btn--sm" onClick={handleExportCSV}><Download size={14} /> Export</button>
         </div>
       </div>
 

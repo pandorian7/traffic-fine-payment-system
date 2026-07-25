@@ -61,6 +61,31 @@ export default function Fines() {
 
 
 
+  const handleExportCSV = () => {
+    if (!filtered.length) return;
+
+    const headers = ['Reference Number', 'Driver Name', 'Vehicle Number', 'Category', 'Amount (Rs)', 'Status', 'Issued Date', 'Officer Name'];
+    const rows = filtered.map((f) => [
+      `"${f.referenceNumber}"`,
+      `"${(f.driver?.profile?.fullName || '').replace(/"/g, '""')}"`,
+      `"${(f.vehicleNumber || '').replace(/"/g, '""')}"`,
+      `"${(f.category?.description || f.category?.category || '').replace(/"/g, '""')}"`,
+      f.amount,
+      f.status,
+      `"${formatDate(f.issuedAt)}"`,
+      `"${(f.officer?.profile?.fullName || '').replace(/"/g, '""')}"`,
+    ]);
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `fines_export_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   if (loading) {
     return (
       <div className="fines-page">
@@ -93,7 +118,7 @@ export default function Fines() {
         </div>
         <div className="fines-toolbar__right">
           <span className="fines-toolbar__count">{filtered.length} fines found</span>
-          <button className="btn btn--ghost btn--sm"><Download size={14} /> Export</button>
+          <button className="btn btn--ghost btn--sm" onClick={handleExportCSV}><Download size={14} /> Export</button>
         </div>
       </div>
 
