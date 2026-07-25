@@ -52,13 +52,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final List<Widget> children = isOfficer
         ? [
-            const PoliceHomeScreen(),
-            const IssueFineScreen(),
+            PoliceHomeScreen(onTabChanged: (index) {
+              setState(() {
+                _currentIndex = index;
+              });
+            }),
+            IssueFineScreen(onTabChanged: (index) {
+              setState(() {
+                _currentIndex = index;
+              });
+            }),
             const PaymentHistoryScreen(), // Shows history tab
             const ProfileScreen(),
           ]
         : [
-            const HomeScreen(),
+            HomeScreen(onTabChanged: (index) {
+              setState(() {
+                _currentIndex = index;
+              });
+            }),
             const FineSearchScreen(),
             const PaymentHistoryScreen(),
             const ProfileScreen(),

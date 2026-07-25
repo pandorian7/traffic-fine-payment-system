@@ -3,7 +3,8 @@ import '../services/auth_service.dart' show ApiException;
 import '../services/fine_service.dart';
 
 class IssueFineScreen extends StatefulWidget {
-  const IssueFineScreen({super.key});
+  final Function(int)? onTabChanged;
+  const IssueFineScreen({super.key, this.onTabChanged});
 
   @override
   State<IssueFineScreen> createState() => _IssueFineScreenState();
@@ -24,7 +25,7 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
   String? _driverLookupError;
 
   List<dynamic> _categories = [];
-  Map<String, dynamic>? _selectedCategory;
+  int? _selectedCategoryId;
   bool _loadingCategories = true;
   String? _categoriesError;
 
@@ -34,11 +35,31 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
   bool _isSubmitting = false;
 
   final List<String> _districts = [
-    "COLOMBO", "GAMPAHA", "KALUTARA", "KANDY", "MATALE", "NUWARA_ELIYA",
-    "GALLE", "MATARA", "HAMBANTOTA", "JAFFNA", "KILINOCHCHI", "MANNAR",
-    "VAVUNIYA", "MULLAITIVU", "BATTICALOA", "AMPARA", "TRINCOMALEE",
-    "KURUNEGALA", "PUTTALAM", "ANURADHAPURA", "POLONNARUWA", "BADULLA",
-    "MONERAGALA", "RATNAPURA", "KEGALLE"
+    "COLOMBO",
+    "GAMPAHA",
+    "KALUTARA",
+    "KANDY",
+    "MATALE",
+    "NUWARA_ELIYA",
+    "GALLE",
+    "MATARA",
+    "HAMBANTOTA",
+    "JAFFNA",
+    "KILINOCHCHI",
+    "MANNAR",
+    "VAVUNIYA",
+    "MULLAITIVU",
+    "BATTICALOA",
+    "AMPARA",
+    "TRINCOMALEE",
+    "KURUNEGALA",
+    "PUTTALAM",
+    "ANURADHAPURA",
+    "POLONNARUWA",
+    "BADULLA",
+    "MONERAGALA",
+    "RATNAPURA",
+    "KEGALLE",
   ];
 
   @override
@@ -99,20 +120,27 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
       if (!mounted) return;
       setState(() {
         _lookingUpDriver = false;
-        _driverLookupError =
-            e is ApiException ? e.message : "Driver lookup failed.";
+        _driverLookupError = e is ApiException
+            ? e.message
+            : "Driver lookup failed.";
       });
     }
   }
 
   /// Prefills the amount with the category's official spot-fine figure. The
   /// officer can still override it, since the API accepts a custom amount.
-  void _onCategoryChanged(Map<String, dynamic>? category) {
+  void _onCategoryChanged(int? categoryId) {
     setState(() {
-      _selectedCategory = category;
-      final standard = category?['standard_amount'];
-      if (standard != null) {
-        _amount.text = (standard as num).toInt().toString();
+      _selectedCategoryId = categoryId;
+      final category = _categories.firstWhere(
+        (c) => (c['id'] as num).toInt() == categoryId,
+        orElse: () => null,
+      );
+      if (category != null) {
+        final standard = category['standard_amount'];
+        if (standard != null) {
+          _amount.text = (standard as num).toInt().toString();
+        }
       }
     });
   }
@@ -142,7 +170,12 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
       return;
     }
 
-    if (_selectedCategory == null) {
+    final selectedCategory = _categories.firstWhere(
+      (c) => (c['id'] as num).toInt() == _selectedCategoryId,
+      orElse: () => null,
+    );
+
+    if (selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Select a fine category.'),
@@ -159,7 +192,7 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
         vehicleNumber: _vehicleNumber.text.trim(),
         driverId: _driver!['id']?.toString(),
         licenseNumber: _licenseNumber.text.trim(),
-        fineCategory: _selectedCategory!['category'].toString(),
+        fineCategory: selectedCategory['category'].toString(),
         district: _selectedDistrict,
         amount: int.parse(_amount.text.trim()),
         dueAt: _dueDate,
@@ -228,7 +261,12 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
-              Navigator.pop(context);
+              _resetForm();
+              if (widget.onTabChanged != null) {
+                widget.onTabChanged!(0);
+              } else if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              }
             },
             child: const Text(
               'DONE',
@@ -238,6 +276,17 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
         ],
       ),
     );
+  }
+
+  void _resetForm() {
+    _vehicleNumber.clear();
+    _licenseNumber.clear();
+    _amount.clear();
+    setState(() {
+      _driver = null;
+      _selectedCategoryId = null;
+      _driverLookupError = null;
+    });
   }
 
   @override
@@ -309,7 +358,8 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
                     ),
                   ],
                 ),
-                if (_driverLookupError != null) _buildInlineError(_driverLookupError!),
+                if (_driverLookupError != null)
+                  _buildInlineError(_driverLookupError!),
                 if (_driver != null) _buildDriverCard(),
                 const SizedBox(height: 20),
 
@@ -509,19 +559,20 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
     }
 
     return _buildDropdownShell(
-      child: DropdownButton<Map<String, dynamic>>(
-        value: _selectedCategory,
+      child: DropdownButton<int>(
+        value: _selectedCategoryId,
         isExpanded: true,
         hint: const Text("Select a category"),
         icon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
         onChanged: _onCategoryChanged,
-        items: _categories.map<DropdownMenuItem<Map<String, dynamic>>>((c) {
+        items: _categories.map<DropdownMenuItem<int>>((c) {
           final category = Map<String, dynamic>.from(c as Map);
           final label = category['description']?.toString() ??
               category['category']?.toString() ??
               'Unknown';
-          return DropdownMenuItem<Map<String, dynamic>>(
-            value: category,
+          final id = (category['id'] as num).toInt();
+          return DropdownMenuItem<int>(
+            value: id,
             child: Text(label, overflow: TextOverflow.ellipsis),
           );
         }).toList(),

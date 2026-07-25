@@ -34,21 +34,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> loadProfile() async {
     setState(() => loading = true);
     try {
-      final response = await ApiClient.dio.get('/driver/profile');
-      if (response.data['success'] == true) {
-        setState(() {
-          profileData = response.data['data'] as Map<String, dynamic>;
-        });
-      }
+      final data = await AuthService.getCurrentUser();
+      setState(() {
+        profileData = data;
+      });
     } catch (e) {
       debugPrint("Failed to load profile: $e");
       if (!mounted) return;
-      // Fallback mock profile data — shown while /driver/profile endpoint is pending
       setState(() {
         profileData = {
-          'full_name': 'Driver Account',
+          'full_name': _userRole == 'OFFICER' ? 'Officer Account' : 'Driver Account',
           'phone_number': 'N/A',
-          'email': 'driver@trafficsl.lk',
+          'email': _userRole == 'OFFICER' ? 'officer@police.lk' : 'driver@example.lk',
         };
       });
     } finally {
@@ -144,6 +141,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                   // Profile Data Rows
                   _buildProfileRow("Email", email, Icons.alternate_email_outlined),
+                  if (profileData?['phone_number'] != null && profileData!['phone_number'].toString().isNotEmpty)
+                    _buildProfileRow(
+                      "Phone Number",
+                      profileData!['phone_number'].toString(),
+                      Icons.phone_outlined,
+                    ),
+                  if (_userRole == 'OFFICER' && profileData?['badge_number'] != null && profileData!['badge_number'].toString().isNotEmpty)
+                    _buildProfileRow(
+                      "Badge Number",
+                      profileData!['badge_number'].toString(),
+                      Icons.badge_outlined,
+                    ),
+                  if (_userRole != 'OFFICER' && profileData?['license_number'] != null && profileData!['license_number'].toString().isNotEmpty)
+                    _buildProfileRow(
+                      "Licence Number",
+                      profileData!['license_number'].toString(),
+                      Icons.card_membership_outlined,
+                    ),
+                  if (_userRole != 'OFFICER' && profileData?['nic'] != null && profileData!['nic'].toString().isNotEmpty)
+                    _buildProfileRow(
+                      "NIC",
+                      profileData!['nic'].toString(),
+                      Icons.assignment_ind_outlined,
+                    ),
 
                   const Spacer(),
 

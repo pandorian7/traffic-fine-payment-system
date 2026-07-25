@@ -3,7 +3,8 @@ import '../services/fine_service.dart';
 import '../services/auth_service.dart';
 
 class PoliceHomeScreen extends StatefulWidget {
-  const PoliceHomeScreen({super.key});
+  final Function(int)? onTabChanged;
+  const PoliceHomeScreen({super.key, this.onTabChanged});
 
   @override
   State<PoliceHomeScreen> createState() => _PoliceHomeScreenState();
@@ -266,8 +267,13 @@ class _PoliceHomeScreenState extends State<PoliceHomeScreen> {
                                     icon: Icons.add_circle_outline,
                                     label: "Issue Fine",
                                     isActive: true,
-                                    onTap: () =>
-                                        Navigator.pushNamed(context, '/issue-fine'),
+                                    onTap: () {
+                                      if (widget.onTabChanged != null) {
+                                        widget.onTabChanged!(1);
+                                      } else {
+                                        Navigator.pushNamed(context, '/issue-fine');
+                                      }
+                                    },
                                   ),
                                   _buildGridItem(
                                     icon: Icons.history,
@@ -281,15 +287,15 @@ class _PoliceHomeScreenState extends State<PoliceHomeScreen> {
                                     },
                                   ),
                                   _buildGridItem(
-                                    icon: Icons.qr_code_scanner,
-                                    label: "Scan Vehicle",
-                                    onTap: () {},
-                                  ),
-                                  _buildGridItem(
                                     icon: Icons.person_outline,
                                     label: "Profile",
-                                    onTap: () =>
-                                        Navigator.pushNamed(context, '/profile'),
+                                    onTap: () {
+                                      if (widget.onTabChanged != null) {
+                                        widget.onTabChanged!(3);
+                                      } else {
+                                        Navigator.pushNamed(context, '/profile');
+                                      }
+                                    },
                                   ),
                                 ],
                               ),

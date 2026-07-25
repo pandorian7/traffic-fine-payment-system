@@ -142,12 +142,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     subtitle: "Pay via mobile banking",
                     iconText: "MOB",
                   ),
-                  _buildPaymentMethodCard(
-                    id: "WEB",
-                    title: "Web Payment",
-                    subtitle: "Pay via online portal",
-                    iconText: "WEB",
-                  ),
                   const SizedBox(height: 32),
 
                   // Price breakdown
