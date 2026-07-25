@@ -34,6 +34,8 @@ export async function register(req: RegisterRequest): Promise<void> {
     password:       req.password,
     phone_number:   req.phoneNumber,
     license_number: req.licenseNumber,
+    nic:            req.nic,
+    badge_number:   req.badgeNumber,
   });
 }
 

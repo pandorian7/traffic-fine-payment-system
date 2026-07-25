@@ -31,4 +31,12 @@ public class Profile {
 
     @Column(name = "license_number", unique = true, length = 30)
     private String licenseNumber;
+
+    /**
+     * National Identity Card number. Nullable because officer and admin
+     * profiles are provisioned without one; the registration DTO requires it
+     * for drivers, which is the only path that creates USER accounts.
+     */
+    @Column(name = "nic", unique = true, length = 12)
+    private String nic;
 }

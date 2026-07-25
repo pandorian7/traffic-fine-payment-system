@@ -79,9 +79,13 @@ public class DataSeeder implements CommandLineRunner {
     public void run(String... args) {
         seedCategories();
 
-        User officer = seedUser(OFFICER_EMAIL, "Inspector S. Fernando", OFFICER_PHONE, Role.OFFICER, "SLP-4471");
-        User admin = seedUser(ADMIN_EMAIL, "DIG A. Wickramasinghe", ADMIN_PHONE, Role.ADMIN, "SLP-0012");
-        User driver = seedUser(DRIVER_EMAIL, "Nimal Perera", DRIVER_PHONE, Role.USER, null);
+        // Staff accounts carry a badge number; drivers carry a licence and NIC.
+        User officer = seedUser(OFFICER_EMAIL, "Inspector S. Fernando", OFFICER_PHONE,
+                Role.OFFICER, "SLP-4471", null, null);
+        seedUser(ADMIN_EMAIL, "DIG A. Wickramasinghe", ADMIN_PHONE,
+                Role.ADMIN, "SLP-0012", null, null);
+        User driver = seedUser(DRIVER_EMAIL, "Nimal Perera", DRIVER_PHONE,
+                Role.USER, null, "B1234567", "199012345678");
 
         seedFines(officer, driver);
 
@@ -134,7 +138,8 @@ public class DataSeeder implements CommandLineRunner {
      * directly here because {@code AuthService.register} always creates a USER —
      * this is the intended provisioning path for staff accounts.
      */
-    private User seedUser(String email, String fullName, String phone, Role role, String badgeNumber) {
+    private User seedUser(String email, String fullName, String phone, Role role,
+            String badgeNumber, String licenseNumber, String nic) {
         return userRepository.findByEmail(email).orElseGet(() -> {
             User user = new User();
             user.setEmail(email);
@@ -145,6 +150,8 @@ public class DataSeeder implements CommandLineRunner {
             profile.setFullName(fullName);
             profile.setPhoneNumber(phone);
             profile.setBadgeNumber(badgeNumber);
+            profile.setLicenseNumber(licenseNumber);
+            profile.setNic(nic);
             profile.setUser(user);
 
             // Profile cascades from User (CascadeType.ALL on the OneToOne).

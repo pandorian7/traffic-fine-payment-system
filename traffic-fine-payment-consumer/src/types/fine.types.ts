@@ -26,9 +26,11 @@ export interface AuthUser {
 export interface RegisterRequest {
   fullName: string;
   email: string;
-  phoneNumber: string;
-  licenseNumber?: string;
+  phoneNumber: string;   // Sri Lankan format: +94XXXXXXXXX or 07XXXXXXXX
+  licenseNumber: string; // Driving licence, e.g. B1234567
+  nic: string;           // 9 digits + V/X, or 12 digits
   password?: string;
+  badgeNumber?: string;
 }
 
 /** POST /api/auth/login request */

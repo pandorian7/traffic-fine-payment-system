@@ -16,6 +16,7 @@ export default function RegisterPage({ onSuccess, onGoLogin }: Props) {
     email: '',
     phoneNumber: '',
     licenseNumber: '',
+    nic: '',
     password: '',
     confirmPassword: '',
   });
@@ -37,6 +38,18 @@ export default function RegisterPage({ onSuccess, onGoLogin }: Props) {
     if (!form.phoneNumber.trim())     e.phoneNumber = 'Phone number is required.';
     else if (!slPhone.test(form.phoneNumber.trim()))
       e.phoneNumber = 'Enter a valid Sri Lankan mobile number (e.g. 077XXXXXXX).';
+
+    // Sri Lankan driving licence: one letter followed by 7 digits (e.g. B1234567)
+    const slLicence = /^[A-Za-z]\d{7}$/;
+    if (!form.licenseNumber.trim())   e.licenseNumber = 'Driving licence number is required.';
+    else if (!slLicence.test(form.licenseNumber.trim()))
+      e.licenseNumber = 'Enter a valid licence number (e.g. B1234567).';
+
+    // NIC: old format 9 digits + V/X, or new format 12 digits
+    const slNic = /^(?:\d{9}[VvXx]|\d{12})$/;
+    if (!form.nic.trim())             e.nic = 'NIC is required.';
+    else if (!slNic.test(form.nic.trim()))
+      e.nic = 'Enter a valid NIC (9 digits + V/X, or 12 digits).';
 
     if (!form.password)               e.password    = 'Password is required.';
     else if (form.password.length < 6) e.password   = 'Password must be at least 6 characters.';
@@ -66,7 +79,8 @@ export default function RegisterPage({ onSuccess, onGoLogin }: Props) {
         fullName:      form.fullName.trim(),
         email:         form.email.trim(),
         phoneNumber:   formattedPhone,
-        licenseNumber: form.licenseNumber.trim() || undefined,
+        licenseNumber: form.licenseNumber.trim().toUpperCase(),
+        nic:           form.nic.trim().toUpperCase(),
         password:      form.password,
       });
       onSuccess(); // go to login page
@@ -173,6 +187,48 @@ export default function RegisterPage({ onSuccess, onGoLogin }: Props) {
               onChange={set('licenseNumber')}
               disabled={loading}
             />
+          </div>
+
+          <div className="pay-field__row">
+            <div className="pay-field">
+              <label className="pay-label" htmlFor="reg-licence">
+                Driving Licence No. <span>*</span>
+              </label>
+              <input
+                id="reg-licence"
+                type="text"
+                className={`pay-input ${errors.licenseNumber ? 'pay-input--error' : ''}`}
+                placeholder="B1234567"
+                value={form.licenseNumber}
+                onChange={set('licenseNumber')}
+                disabled={loading}
+                autoComplete="off"
+              />
+              {errors.licenseNumber
+                ? <span className="pay-error-text">{errors.licenseNumber}</span>
+                : <span className="pay-hint-text">As printed on your licence</span>
+              }
+            </div>
+
+            <div className="pay-field">
+              <label className="pay-label" htmlFor="reg-nic">
+                NIC <span>*</span>
+              </label>
+              <input
+                id="reg-nic"
+                type="text"
+                className={`pay-input ${errors.nic ? 'pay-input--error' : ''}`}
+                placeholder="199012345678 or 901234567V"
+                value={form.nic}
+                onChange={set('nic')}
+                disabled={loading}
+                autoComplete="off"
+              />
+              {errors.nic
+                ? <span className="pay-error-text">{errors.nic}</span>
+                : <span className="pay-hint-text">Old or new NIC format</span>
+              }
+            </div>
           </div>
 
           <div className="pay-field__row">
