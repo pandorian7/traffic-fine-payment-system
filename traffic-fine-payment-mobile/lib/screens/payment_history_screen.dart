@@ -22,7 +22,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   Future<void> loadHistory() async {
     setState(() => loading = true);
     try {
-      final allFines = await FineService.getDriverFines();
+      final allFines = await FineService.getMyFines();
       if (allFines.isNotEmpty) {
         setState(() {
           paidFines = allFines.where((f) => f['status'] == 'PAID').toList();

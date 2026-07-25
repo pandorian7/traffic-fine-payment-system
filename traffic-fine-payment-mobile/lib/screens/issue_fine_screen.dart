@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart' show ApiException;
 import '../services/fine_service.dart';
 
 class IssueFineScreen extends StatefulWidget {
@@ -12,9 +13,20 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
   final _formKey = GlobalKey<FormState>();
 
   final _vehicleNumber = TextEditingController();
-  final _driverId = TextEditingController(); 
-  final _fineCategory = TextEditingController(); // Should ideally be a dropdown ID
+  final _licenseNumber = TextEditingController();
   final _amount = TextEditingController();
+
+  // Driver resolved from the licence number via GET /api/fines/driver-lookup.
+  // An officer cannot know a driver's UUID at the roadside, so the licence
+  // printed on the physical card is the lookup key.
+  Map<String, dynamic>? _driver;
+  bool _lookingUpDriver = false;
+  String? _driverLookupError;
+
+  List<dynamic> _categories = [];
+  Map<String, dynamic>? _selectedCategory;
+  bool _loadingCategories = true;
+  String? _categoriesError;
 
   String _selectedDistrict = "COLOMBO";
   DateTime _dueDate = DateTime.now().add(const Duration(days: 14));
@@ -29,6 +41,82 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
     "MONERAGALA", "RATNAPURA", "KEGALLE"
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    setState(() {
+      _loadingCategories = true;
+      _categoriesError = null;
+    });
+
+    try {
+      final categories = await FineService.getCategories();
+      if (!mounted) return;
+      setState(() {
+        _categories = categories;
+        _loadingCategories = false;
+        if (categories.isEmpty) {
+          _categoriesError =
+              "No fine categories are configured on the server yet.";
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadingCategories = false;
+        _categoriesError = e is ApiException
+            ? e.message
+            : "Could not load fine categories.";
+      });
+    }
+  }
+
+  Future<void> _lookupDriver() async {
+    final licence = _licenseNumber.text.trim();
+    if (licence.isEmpty) {
+      setState(() => _driverLookupError = "Enter a licence number first.");
+      return;
+    }
+
+    setState(() {
+      _lookingUpDriver = true;
+      _driverLookupError = null;
+      _driver = null;
+    });
+
+    try {
+      final driver = await FineService.lookupDriverByLicense(licence);
+      if (!mounted) return;
+      setState(() {
+        _driver = driver;
+        _lookingUpDriver = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _lookingUpDriver = false;
+        _driverLookupError =
+            e is ApiException ? e.message : "Driver lookup failed.";
+      });
+    }
+  }
+
+  /// Prefills the amount with the category's official spot-fine figure. The
+  /// officer can still override it, since the API accepts a custom amount.
+  void _onCategoryChanged(Map<String, dynamic>? category) {
+    setState(() {
+      _selectedCategory = category;
+      final standard = category?['standard_amount'];
+      if (standard != null) {
+        _amount.text = (standard as num).toInt().toString();
+      }
+    });
+  }
+
   Future<void> _selectDueDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
@@ -37,97 +125,125 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
     if (picked != null && picked != _dueDate) {
-      setState(() {
-        _dueDate = picked;
-      });
+      setState(() => _dueDate = picked);
     }
   }
 
   void _submitFine() async {
     if (!_formKey.currentState!.validate()) return;
 
+    if (_driver == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Look up the driver by licence number first.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_selectedCategory == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Select a fine category.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     setState(() => _isSubmitting = true);
 
     try {
-      final fineData = {
-        "vehicle_number": _vehicleNumber.text.trim(),
-        "driver_id": _driverId.text.trim(),
-        "fine_category": _fineCategory.text.trim().isEmpty ? "SPEEDING" : _fineCategory.text.trim(),
-        "district": _selectedDistrict,
-        "amount": int.tryParse(_amount.text.trim()) ?? 0,
-        "due_at": _dueDate.toIso8601String(),
-        "longitude": 0.0,
-        "latitude": 0.0,
-      };
+      final referenceId = await FineService.createFine(
+        vehicleNumber: _vehicleNumber.text.trim(),
+        driverId: _driver!['id']?.toString(),
+        licenseNumber: _licenseNumber.text.trim(),
+        fineCategory: _selectedCategory!['category'].toString(),
+        district: _selectedDistrict,
+        amount: int.parse(_amount.text.trim()),
+        dueAt: _dueDate,
+      );
 
-      final referenceId = await FineService.createFine(fineData);
-
-      if (referenceId != null) {
-        if (!mounted) return;
-        
-        // Show success dialog with Reference Number
-        await showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (ctx) => AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: const Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.green),
-                SizedBox(width: 8),
-                Text('Fine Issued'),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('The fine was issued successfully.'),
-                const SizedBox(height: 16),
-                const Text('Reference Number:', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
-                const SizedBox(height: 4),
-                SelectableText(
-                  referenceId,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black),
-                ),
-                const SizedBox(height: 8),
-                const Text('Please hand this reference number to the driver for payment.', style: TextStyle(fontSize: 12)),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  Navigator.pop(context);
-                },
-                child: const Text('DONE', style: TextStyle(color: Color(0xFF0077E6))),
-              ),
-            ],
-          ),
-        );
-      } else {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to issue fine.'), backgroundColor: Colors.red),
-        );
-      }
+      if (!mounted) return;
+      await _showSuccessDialog(referenceId);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: Colors.red),
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        const SnackBar(
+          content: Text('Could not reach the server. Please try again.'),
+          backgroundColor: Colors.red,
+        ),
       );
     } finally {
-      if (mounted) {
-        setState(() => _isSubmitting = false);
-      }
+      if (mounted) setState(() => _isSubmitting = false);
     }
+  }
+
+  Future<void> _showSuccessDialog(String referenceId) {
+    return showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.check_circle, color: Colors.green),
+            SizedBox(width: 8),
+            Text('Fine Issued'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('The fine was issued successfully.'),
+            const SizedBox(height: 16),
+            const Text(
+              'Reference Number:',
+              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
+            ),
+            const SizedBox(height: 4),
+            SelectableText(
+              referenceId,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.black,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Please hand this reference number to the driver for payment.',
+              style: TextStyle(fontSize: 12),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.pop(context);
+            },
+            child: const Text(
+              'DONE',
+              style: TextStyle(color: Color(0xFF0077E6)),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   void dispose() {
     _vehicleNumber.dispose();
-    _driverId.dispose();
-    _fineCategory.dispose();
+    _licenseNumber.dispose();
     _amount.dispose();
     super.dispose();
   }
@@ -137,7 +253,10 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
     return Scaffold(
       backgroundColor: const Color(0xfff8faff),
       appBar: AppBar(
-        title: const Text('Issue New Fine', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Issue New Fine',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
         elevation: 0,
@@ -150,59 +269,83 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _buildLabel("DRIVING LICENCE NUMBER"),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildTextField(
+                        controller: _licenseNumber,
+                        icon: Icons.badge_outlined,
+                        hintText: "e.g. B1234567",
+                        textCapitalization: TextCapitalization.characters,
+                        validator: (value) => value == null || value.isEmpty
+                            ? "Licence number is required"
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      height: 56,
+                      child: ElevatedButton(
+                        onPressed: _lookingUpDriver ? null : _lookupDriver,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0077E6),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: _lookingUpDriver
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.search, color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_driverLookupError != null) _buildInlineError(_driverLookupError!),
+                if (_driver != null) _buildDriverCard(),
+                const SizedBox(height: 20),
+
                 _buildLabel("VEHICLE NUMBER"),
                 _buildTextField(
                   controller: _vehicleNumber,
                   icon: Icons.directions_car_outlined,
                   hintText: "e.g. CAA-1234",
-                  validator: (value) => value!.isEmpty ? "Vehicle Number is required" : null,
-                ),
-                const SizedBox(height: 20),
-
-                _buildLabel("DRIVER ID (SYSTEM UUID)"),
-                _buildTextField(
-                  controller: _driverId,
-                  icon: Icons.badge_outlined,
-                  hintText: "Enter Driver's System UUID",
-                  validator: (value) => value!.isEmpty ? "Driver ID is required" : null,
+                  textCapitalization: TextCapitalization.characters,
+                  validator: (value) => value == null || value.isEmpty
+                      ? "Vehicle Number is required"
+                      : null,
                 ),
                 const SizedBox(height: 20),
 
                 _buildLabel("FINE CATEGORY"),
-                _buildTextField(
-                  controller: _fineCategory,
-                  icon: Icons.list_alt_outlined,
-                  hintText: "e.g. SPEEDING",
-                  validator: (value) => value!.isEmpty ? "Category is required" : null,
-                ),
+                _buildCategoryField(),
                 const SizedBox(height: 20),
 
                 _buildLabel("DISTRICT"),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _selectedDistrict,
-                      isExpanded: true,
-                      icon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
-                      onChanged: (String? newValue) {
-                        setState(() {
-                          _selectedDistrict = newValue!;
-                        });
-                      },
-                      items: _districts.map<DropdownMenuItem<String>>((String value) {
-                        return DropdownMenuItem<String>(
-                          value: value,
-                          child: Text(value),
-                        );
-                      }).toList(),
-                    ),
+                _buildDropdownShell(
+                  child: DropdownButton<String>(
+                    value: _selectedDistrict,
+                    isExpanded: true,
+                    icon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
+                    onChanged: (String? newValue) {
+                      setState(() => _selectedDistrict = newValue!);
+                    },
+                    items: _districts
+                        .map<DropdownMenuItem<String>>(
+                          (String value) => DropdownMenuItem<String>(
+                            value: value,
+                            child: Text(value.replaceAll('_', ' ')),
+                          ),
+                        )
+                        .toList(),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -211,22 +354,28 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
                 _buildTextField(
                   controller: _amount,
                   icon: Icons.money_outlined,
-                  hintText: "e.g. 5000",
+                  hintText: "Select a category to prefill",
                   keyboardType: TextInputType.number,
                   validator: (value) {
-                    if (value == null || value.isEmpty) return "Amount is required";
-                    if (int.tryParse(value) == null) return "Enter a valid number";
+                    if (value == null || value.isEmpty) {
+                      return "Amount is required";
+                    }
+                    final parsed = int.tryParse(value);
+                    if (parsed == null) return "Enter a valid number";
+                    if (parsed <= 0) return "Amount must be greater than 0";
                     return null;
                   },
                 ),
                 const SizedBox(height: 20),
 
                 _buildLabel("DUE DATE"),
-                const SizedBox(height: 8),
                 GestureDetector(
                   onTap: () => _selectDueDate(context),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 16,
+                      horizontal: 16,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(14),
@@ -234,11 +383,18 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.calendar_today_outlined, color: Colors.grey, size: 20),
+                        const Icon(
+                          Icons.calendar_today_outlined,
+                          color: Colors.grey,
+                          size: 20,
+                        ),
                         const SizedBox(width: 12),
                         Text(
                           "${_dueDate.day}/${_dueDate.month}/${_dueDate.year}",
-                          style: const TextStyle(fontSize: 16, color: Colors.black87),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.black87,
+                          ),
                         ),
                       ],
                     ),
@@ -278,6 +434,132 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
     );
   }
 
+  /// Confirmation card so the officer can check the name against the licence
+  /// in their hand before issuing.
+  Widget _buildDriverCard() {
+    final name = _driver?['full_name']?.toString() ?? 'Unknown';
+    final phone = _driver?['phone_number']?.toString() ?? '—';
+    final nic = _driver?['nic']?.toString();
+
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F5E9),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFA5D6A7)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.person_outline, color: Color(0xFF2E7D32)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: Color(0xFF1B5E20),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  nic == null || nic.isEmpty ? phone : "$phone · NIC $nic",
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF2E7D32),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryField() {
+    if (_loadingCategories) {
+      return _buildDropdownShell(
+        child: const Padding(
+          padding: EdgeInsets.symmetric(vertical: 14),
+          child: Text(
+            "Loading categories…",
+            style: TextStyle(color: Colors.grey),
+          ),
+        ),
+      );
+    }
+
+    if (_categoriesError != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildInlineError(_categoriesError!),
+          TextButton.icon(
+            onPressed: _loadCategories,
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text("Retry"),
+          ),
+        ],
+      );
+    }
+
+    return _buildDropdownShell(
+      child: DropdownButton<Map<String, dynamic>>(
+        value: _selectedCategory,
+        isExpanded: true,
+        hint: const Text("Select a category"),
+        icon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
+        onChanged: _onCategoryChanged,
+        items: _categories.map<DropdownMenuItem<Map<String, dynamic>>>((c) {
+          final category = Map<String, dynamic>.from(c as Map);
+          final label = category['description']?.toString() ??
+              category['category']?.toString() ??
+              'Unknown';
+          return DropdownMenuItem<Map<String, dynamic>>(
+            value: category,
+            child: Text(label, overflow: TextOverflow.ellipsis),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildDropdownShell({required Widget child}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: DropdownButtonHideUnderline(child: child),
+    );
+  }
+
+  Widget _buildInlineError(String message) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline, color: Colors.red, size: 16),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(color: Colors.red, fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildLabel(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
@@ -298,11 +580,13 @@ class _IssueFineScreenState extends State<IssueFineScreen> {
     required IconData icon,
     required String hintText,
     TextInputType? keyboardType,
+    TextCapitalization textCapitalization = TextCapitalization.none,
     String? Function(String?)? validator,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
       validator: validator,
       decoration: InputDecoration(
         prefixIcon: Icon(icon, color: Colors.grey, size: 20),

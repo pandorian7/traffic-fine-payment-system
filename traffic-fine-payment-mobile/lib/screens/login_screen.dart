@@ -27,25 +27,29 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => loading = true);
 
     try {
-      final success = await AuthService.login(email.text, password.text, selectedRole);
-      if (success) {
-        if (!mounted) return;
-        if (selectedRole == 'Police Officer') {
-          Navigator.pushReplacementNamed(context, '/police-home');
-        } else {
-          Navigator.pushReplacementNamed(context, '/home');
-        }
+      // The role comes from the backend (GET /api/auth/me), not from
+      // selectedRole — that toggle is only a UI affordance. Picking
+      // "Police Officer" must not be enough to reach the officer screens.
+      final role = await AuthService.login(email.text, password.text);
+
+      if (!mounted) return;
+      if (role == 'OFFICER') {
+        Navigator.pushReplacementNamed(context, '/police-home');
       } else {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Login failed: Invalid email or password')),
-        );
+        Navigator.pushReplacementNamed(context, '/home');
       }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
     } catch (e) {
       debugPrint("Login failed: $e");
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Login failed: $e')),
+        const SnackBar(
+          content: Text('Could not reach the server. Please try again.'),
+        ),
       );
     }
 

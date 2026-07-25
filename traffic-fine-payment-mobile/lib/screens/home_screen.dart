@@ -25,7 +25,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> loadFines() async {
     setState(() => loading = true);
     try {
-      final fetchedFines = await FineService.getDriverFines();
+      final fetchedFines = await FineService.getMyFines();
       if (fetchedFines.isNotEmpty) {
         setState(() {
           fines = fetchedFines;

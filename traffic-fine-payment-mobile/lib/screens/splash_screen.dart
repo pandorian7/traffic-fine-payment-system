@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../core/api_client.dart';
 import '../core/storage_service.dart';
+import '../services/auth_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -16,22 +18,34 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   void checkLogin() async {
-    String? token = await StorageService.getToken();
+    // Give the branding a moment, and re-validate the stored session in
+    // parallel rather than trusting it blindly.
+    final splashDelay = Future.delayed(const Duration(seconds: 2));
 
-    String? role = await StorageService.getRole();
-
-    // Simulated splash delay
-    await Future.delayed(const Duration(seconds: 2));
-
-    if (!mounted) return;
-    if (token != null && token.isNotEmpty) {
-      if (role == 'Police Officer') {
-        Navigator.pushReplacementNamed(context, '/police-home');
-      } else {
-        Navigator.pushReplacementNamed(context, '/home');
+    String? role;
+    if (ApiClient.hasSession) {
+      try {
+        // Confirms with the backend that the cookie is still valid, and
+        // returns the authoritative role rather than a cached guess.
+        final profile = await AuthService.getCurrentUser();
+        role = (profile['role'] ?? '').toString().toUpperCase();
+        await StorageService.saveRole(role);
+      } catch (_) {
+        // Expired or rejected cookie — fall through to the login screen.
+        await ApiClient.clearSession();
+        role = null;
       }
-    } else {
+    }
+
+    await splashDelay;
+    if (!mounted) return;
+
+    if (role == null || role.isEmpty) {
       Navigator.pushReplacementNamed(context, '/login');
+    } else if (role == 'OFFICER') {
+      Navigator.pushReplacementNamed(context, '/police-home');
+    } else {
+      Navigator.pushReplacementNamed(context, '/home');
     }
   }
 

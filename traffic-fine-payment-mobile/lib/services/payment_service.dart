@@ -1,44 +1,39 @@
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api_client.dart';
+import 'auth_service.dart' show ApiException;
 
 class PaymentService {
-  static Future<Map<String, dynamic>?> processPayment({
+  /// POST /api/payments — public endpoint used for on-the-spot payment.
+  ///
+  /// The amount is derived server-side from the fine, so it is deliberately
+  /// not sent. On success the backend marks the fine PAID and notifies the
+  /// issuing officer.
+  static Future<Map<String, dynamic>> processPayment({
     required String referenceNumber,
     required int categoryId,
-    required String paymentMethod,
+    String paymentMethod = 'MOBILE',
   }) async {
-    try {
-      // Simulate backend payment and mark local mock fine as PAID
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      String? mockData = prefs.getString('mock_fine_$referenceNumber');
-      if (mockData != null) {
-        Map<String, dynamic> fineData = jsonDecode(mockData);
-        fineData['status'] = 'PAID';
-        await prefs.setString('mock_fine_$referenceNumber', jsonEncode(fineData));
-        
-        // Return mock success
-        return {
-          "status": "SUCCESS",
-          "message": "Payment processed successfully",
-        };
-      }
+    final response = await ApiClient.dio.post(
+      '/payments',
+      data: {
+        'reference_number': referenceNumber.trim(),
+        'category_id': categoryId,
+        'payment_method': paymentMethod,
+      },
+    );
 
-      // Fallback
-      final response = await ApiClient.dio.post(
-        '/payments',
-        data: {
-          'referenceNumber': referenceNumber,
-          'categoryId': categoryId,
-          'paymentMethod': paymentMethod,
-        },
-      );
-      if (response.data['success'] == true) {
-        return response.data['data'] as Map<String, dynamic>;
-      }
-    } catch (e) {
-      // Return null or handle error
+    final body = response.data;
+    if (body is! Map || body['success'] != true || body['data'] == null) {
+      throw ApiException(_messageOf(body, 'Payment could not be processed'));
     }
-    return null;
+    return Map<String, dynamic>.from(body['data'] as Map);
+  }
+
+  static String _messageOf(dynamic body, String fallback) {
+    if (body is Map &&
+        body['message'] is String &&
+        (body['message'] as String).isNotEmpty) {
+      return body['message'] as String;
+    }
+    return fallback;
   }
 }
