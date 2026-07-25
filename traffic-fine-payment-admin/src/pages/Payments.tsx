@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Search, CreditCard, Smartphone, Globe, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { fetchAllPayments } from '../services/paymentApi';
 import type { Payment } from '../types';
@@ -15,11 +16,21 @@ function formatCurrency(value: number): string {
 }
 
 export default function Payments() {
+  const location = useLocation();
+  const initialSearch = new URLSearchParams(location.search).get('search') || '';
+
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [methodFilter, setMethodFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    const urlQuery = new URLSearchParams(location.search).get('search');
+    if (urlQuery !== null) {
+      setSearch(urlQuery);
+    }
+  }, [location.search]);
 
   useEffect(() => {
     async function load() {
@@ -31,11 +42,16 @@ export default function Payments() {
   }, []);
 
   const filtered = useMemo(() => {
+    const s = search.trim().toLowerCase();
     return payments.filter((p) => {
       const matchesSearch =
-        p.transactionReference.toLowerCase().includes(search.toLowerCase()) ||
-        p.fineReferenceNumber.toLowerCase().includes(search.toLowerCase()) ||
-        p.driverName.toLowerCase().includes(search.toLowerCase());
+        !s ||
+        p.transactionReference.toLowerCase().includes(s) ||
+        p.fineReferenceNumber.toLowerCase().includes(s) ||
+        p.driverName.toLowerCase().includes(s) ||
+        (p.vehicleNumber && p.vehicleNumber.toLowerCase().includes(s)) ||
+        (p.categoryDescription && p.categoryDescription.toLowerCase().includes(s)) ||
+        p.amountPaid.toString().includes(s);
       const matchesMethod = methodFilter === 'All' || p.paymentMethod === methodFilter;
       return matchesSearch && matchesMethod;
     });

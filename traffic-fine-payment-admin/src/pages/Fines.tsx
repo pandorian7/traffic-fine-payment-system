@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Search, Eye, ChevronLeft, ChevronRight, X, Download } from 'lucide-react';
 import { fetchAllFines } from '../services/fineApi';
 import { fetchAllCategories } from '../services/categoryApi';
@@ -25,14 +26,24 @@ function statusBadgeClass(status: string): string {
 }
 
 export default function Fines() {
+  const location = useLocation();
+  const initialSearch = new URLSearchParams(location.search).get('search') || '';
+
   const [fines, setFines] = useState<Fine[]>([]);
   const [categories, setCategories] = useState<FineCategory[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [statusFilter, setStatusFilter] = useState('All');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedFine, setSelectedFine] = useState<Fine | null>(null);
+
+  useEffect(() => {
+    const urlQuery = new URLSearchParams(location.search).get('search');
+    if (urlQuery !== null) {
+      setSearch(urlQuery);
+    }
+  }, [location.search]);
 
   useEffect(() => {
     async function load() {
@@ -45,11 +56,15 @@ export default function Fines() {
   }, []);
 
   const filtered = useMemo(() => {
+    const s = search.trim().toLowerCase();
     return fines.filter((fine) => {
       const matchesSearch =
-        fine.referenceNumber.toLowerCase().includes(search.toLowerCase()) ||
-        fine.driver.profile.fullName.toLowerCase().includes(search.toLowerCase()) ||
-        fine.vehicleNumber.toLowerCase().includes(search.toLowerCase());
+        !s ||
+        fine.referenceNumber.toLowerCase().includes(s) ||
+        fine.driver?.profile?.fullName.toLowerCase().includes(s) ||
+        fine.vehicleNumber.toLowerCase().includes(s) ||
+        fine.officer?.profile?.fullName.toLowerCase().includes(s) ||
+        (fine.category?.description && fine.category.description.toLowerCase().includes(s));
       const matchesStatus = statusFilter === 'All' || fine.status === statusFilter;
       const matchesCategory = categoryFilter === 'All' || fine.category.category === categoryFilter;
       return matchesSearch && matchesStatus && matchesCategory;
