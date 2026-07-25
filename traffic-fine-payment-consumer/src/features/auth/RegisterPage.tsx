@@ -15,6 +15,7 @@ export default function RegisterPage({ onSuccess, onGoLogin }: Props) {
     fullName: '',
     email: '',
     phoneNumber: '',
+    licenseNumber: '',
     password: '',
     confirmPassword: '',
   });
@@ -55,10 +56,11 @@ export default function RegisterPage({ onSuccess, onGoLogin }: Props) {
 
     try {
       await register({
-        fullName:    form.fullName.trim(),
-        email:       form.email.trim(),
-        phoneNumber: form.phoneNumber.trim(),
-        password:    form.password,
+        fullName:      form.fullName.trim(),
+        email:         form.email.trim(),
+        phoneNumber:   form.phoneNumber.trim(),
+        licenseNumber: form.licenseNumber.trim() || undefined,
+        password:      form.password,
       });
       onSuccess(); // go to login page
     } catch (err: unknown) {
@@ -149,6 +151,21 @@ export default function RegisterPage({ onSuccess, onGoLogin }: Props) {
               ? <span className="pay-error-text">{errors.phoneNumber}</span>
               : <span className="pay-hint-text">Sri Lankan mobile number format</span>
             }
+          </div>
+
+          <div className="pay-field">
+            <label className="pay-label" htmlFor="reg-license">
+              Driver License Number
+            </label>
+            <input
+              id="reg-license"
+              type="text"
+              className="pay-input"
+              placeholder="Optional"
+              value={form.licenseNumber}
+              onChange={set('licenseNumber')}
+              disabled={loading}
+            />
           </div>
 
           <div className="pay-field__row">

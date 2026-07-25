@@ -29,10 +29,11 @@ async function authFetch(url: string, body: object): Promise<void> {
  */
 export async function register(req: RegisterRequest): Promise<void> {
   await authFetch(ENDPOINTS.AUTH_REGISTER, {
-    full_name:    req.fullName,
-    email:        req.email,
-    password:     req.password,
-    phone_number: req.phoneNumber,
+    full_name:      req.fullName,
+    email:          req.email,
+    password:       req.password,
+    phone_number:   req.phoneNumber,
+    license_number: req.licenseNumber,
   });
 }
 
