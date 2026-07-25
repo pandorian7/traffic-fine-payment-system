@@ -32,9 +32,9 @@ class BottomNavBar extends StatelessWidget {
           label: 'Home',
         ),
         BottomNavigationBarItem(
-          icon: Icon(isOfficer ? Icons.add_circle_outline : Icons.search_outlined),
-          activeIcon: Icon(isOfficer ? Icons.add_circle : Icons.search),
-          label: isOfficer ? 'Issue Fine' : 'Search Fines',
+          icon: Icon(isOfficer ? Icons.add_circle_outline : Icons.receipt_long_outlined),
+          activeIcon: Icon(isOfficer ? Icons.add_circle : Icons.receipt_long),
+          label: isOfficer ? 'Issue Fine' : 'Fines',
         ),
         const BottomNavigationBarItem(
           icon: Icon(Icons.history_outlined),

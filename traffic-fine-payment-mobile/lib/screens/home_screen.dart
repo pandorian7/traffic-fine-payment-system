@@ -3,7 +3,8 @@ import '../services/fine_service.dart';
 import '../services/auth_service.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final Function(int)? onTabChanged;
+  const HomeScreen({super.key, this.onTabChanged});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -198,28 +199,38 @@ class _HomeScreenState extends State<HomeScreen> {
                                 childAspectRatio: 1.3,
                                 children: [
                                   _buildGridItem(
-                                    icon: Icons.search,
-                                    label: "Search Fine",
+                                    icon: Icons.receipt_long_outlined,
+                                    label: "My Fines",
                                     isActive: true,
-                                    onTap: () =>
-                                        Navigator.pushNamed(context, '/search'),
+                                    onTap: () {
+                                      if (widget.onTabChanged != null) {
+                                        widget.onTabChanged!(1);
+                                      } else {
+                                        Navigator.pushNamed(context, '/search');
+                                      }
+                                    },
                                   ),
                                   _buildGridItem(
                                     icon: Icons.history,
                                     label: "History",
-                                    onTap: () =>
-                                        Navigator.pushNamed(context, '/history'),
-                                  ),
-                                  _buildGridItem(
-                                    icon: Icons.qr_code_scanner,
-                                    label: "Scan QR",
-                                    onTap: () {},
+                                    onTap: () {
+                                      if (widget.onTabChanged != null) {
+                                        widget.onTabChanged!(2);
+                                      } else {
+                                        Navigator.pushNamed(context, '/history');
+                                      }
+                                    },
                                   ),
                                   _buildGridItem(
                                     icon: Icons.person_outline,
                                     label: "Profile",
-                                    onTap: () =>
-                                        Navigator.pushNamed(context, '/profile'),
+                                    onTap: () {
+                                      if (widget.onTabChanged != null) {
+                                        widget.onTabChanged!(3);
+                                      } else {
+                                        Navigator.pushNamed(context, '/profile');
+                                      }
+                                    },
                                   ),
                                 ],
                               ),
@@ -335,24 +346,30 @@ class _HomeScreenState extends State<HomeScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              ref,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-                color: Colors.black87,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                ref,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: Colors.black87,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              title,
-              style: const TextStyle(color: Colors.grey, fontSize: 12),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.grey, fontSize: 12),
+              ),
+            ],
+          ),
         ),
+        const SizedBox(width: 12),
         Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -369,7 +386,7 @@ class _HomeScreenState extends State<HomeScreen> {
               status,
               style: TextStyle(
                 color: statusColor,
-                fontSize: 12,
+                fontSize: 11,
                 fontWeight: FontWeight.bold,
               ),
             ),

@@ -11,7 +11,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   // Prefilled with your UI values as hardcode placeholders
-  final email = TextEditingController(); 
+  final email = TextEditingController();
   final password = TextEditingController();
   bool loading = false;
   String selectedRole = 'Driver';
@@ -40,9 +40,9 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
       debugPrint("Login failed: $e");
       if (!mounted) return;
@@ -100,100 +100,100 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 32),
 
               // Role Selector
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            selectedRole = 'Driver';
-                          });
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          decoration: BoxDecoration(
-                            color: selectedRole == 'Driver'
-                                ? Colors.white
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
-                            boxShadow: selectedRole == 'Driver'
-                                ? [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.05),
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 2),
-                                    )
-                                  ]
-                                : [],
-                          ),
-                          child: Center(
-                            child: Text(
-                              "Driver",
-                              style: TextStyle(
-                                fontWeight: selectedRole == 'Driver'
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                color: selectedRole == 'Driver'
-                                    ? const Color(0xFF0077E6)
-                                    : Colors.grey,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            selectedRole = 'Police Officer';
-                          });
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          decoration: BoxDecoration(
-                            color: selectedRole == 'Police Officer'
-                                ? Colors.white
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
-                            boxShadow: selectedRole == 'Police Officer'
-                                ? [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.05),
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 2),
-                                    )
-                                  ]
-                                : [],
-                          ),
-                          child: Center(
-                            child: Text(
-                              "Police Officer",
-                              style: TextStyle(
-                                fontWeight: selectedRole == 'Police Officer'
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                color: selectedRole == 'Police Officer'
-                                    ? const Color(0xFF0077E6)
-                                    : Colors.grey,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              // Container(
+              //   width: double.infinity,
+              //   padding: const EdgeInsets.all(4),
+              //   decoration: BoxDecoration(
+              //     color: const Color(0xFFF1F5F9),
+              //     borderRadius: BorderRadius.circular(12),
+              //   ),
+              //   child: Row(
+              //     children: [
+              //       Expanded(
+              //         child: GestureDetector(
+              //           onTap: () {
+              //             setState(() {
+              //               selectedRole = 'Driver';
+              //             });
+              //           },
+              //           child: Container(
+              //             padding: const EdgeInsets.symmetric(vertical: 12),
+              //             decoration: BoxDecoration(
+              //               color: selectedRole == 'Driver'
+              //                   ? Colors.white
+              //                   : Colors.transparent,
+              //               borderRadius: BorderRadius.circular(10),
+              //               boxShadow: selectedRole == 'Driver'
+              //                   ? [
+              //                       BoxShadow(
+              //                         color: Colors.black.withValues(alpha: 0.05),
+              //                         blurRadius: 4,
+              //                         offset: const Offset(0, 2),
+              //                       )
+              //                     ]
+              //                   : [],
+              //             ),
+              //             child: Center(
+              //               child: Text(
+              //                 "Driver",
+              //                 style: TextStyle(
+              //                   fontWeight: selectedRole == 'Driver'
+              //                       ? FontWeight.bold
+              //                       : FontWeight.normal,
+              //                   color: selectedRole == 'Driver'
+              //                       ? const Color(0xFF0077E6)
+              //                       : Colors.grey,
+              //                 ),
+              //               ),
+              //             ),
+              //           ),
+              //         ),
+              //       ),
+              //       Expanded(
+              //         child: GestureDetector(
+              //           onTap: () {
+              //             setState(() {
+              //               selectedRole = 'Police Officer';
+              //             });
+              //           },
+              //           child: Container(
+              //             padding: const EdgeInsets.symmetric(vertical: 12),
+              //             decoration: BoxDecoration(
+              //               color: selectedRole == 'Police Officer'
+              //                   ? Colors.white
+              //                   : Colors.transparent,
+              //               borderRadius: BorderRadius.circular(10),
+              //               boxShadow: selectedRole == 'Police Officer'
+              //                   ? [
+              //                       BoxShadow(
+              //                         color: Colors.black.withValues(alpha: 0.05),
+              //                         blurRadius: 4,
+              //                         offset: const Offset(0, 2),
+              //                       )
+              //                     ]
+              //                   : [],
+              //             ),
+              //             child: Center(
+              //               child: Text(
+              //                 "Police Officer",
+              //                 style: TextStyle(
+              //                   fontWeight: selectedRole == 'Police Officer'
+              //                       ? FontWeight.bold
+              //                       : FontWeight.normal,
+              //                   color: selectedRole == 'Police Officer'
+              //                       ? const Color(0xFF0077E6)
+              //                       : Colors.grey,
+              //                 ),
+              //               ),
+              //             ),
+              //           ),
+              //         ),
+              //       ),
+              //     ],
+              //   ),
+              // ),
 
-              const SizedBox(height: 32),
+              // const SizedBox(height: 32),
 
               // Email Input Field
               const Text(
@@ -209,6 +209,8 @@ class _LoginScreenState extends State<LoginScreen> {
               TextField(
                 controller: email,
                 decoration: InputDecoration(
+                  hintText: "e.g. driver@example.lk",
+                  hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
                   prefixIcon: const Icon(
                     Icons.mail_outline,
                     color: Colors.grey,
@@ -244,6 +246,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 controller: password,
                 obscureText: true,
                 decoration: InputDecoration(
+                  hintText: "••••••••",
+                  hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
                   prefixIcon: const Icon(
                     Icons.lock_open_outlined,
                     color: Colors.grey,

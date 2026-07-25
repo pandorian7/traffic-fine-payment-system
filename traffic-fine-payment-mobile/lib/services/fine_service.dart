@@ -95,8 +95,8 @@ class FineService {
         if (driverId != null && driverId.isNotEmpty) 'driver_id': driverId,
         if (licenseNumber != null && licenseNumber.isNotEmpty)
           'license_number': licenseNumber.trim().toUpperCase(),
-        'longitude': ?longitude,
-        'latitude': ?latitude,
+        'longitude': longitude,
+        'latitude': latitude,
       },
     );
 

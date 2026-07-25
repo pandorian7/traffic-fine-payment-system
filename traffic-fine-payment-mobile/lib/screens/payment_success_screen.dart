@@ -148,35 +148,6 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                             ),
 
                             const SizedBox(height: 20),
-                            // Simulated QR Verification Box
-                            Center(
-                              child: Container(
-                                width: 70,
-                                height: 70,
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                    color: Colors.black87,
-                                    width: 2,
-                                  ),
-                                ),
-                                child: GridView.builder(
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  gridDelegate:
-                                      const SliverGridDelegateWithFixedCrossAxisCount(
-                                        crossAxisCount: 4,
-                                      ),
-                                  itemCount: 16,
-                                  itemBuilder: (context, index) {
-                                    return Container(
-                                      margin: const EdgeInsets.all(2),
-                                      color: (index % 3 == 0 || index % 5 == 1)
-                                          ? Colors.black87
-                                          : Colors.transparent,
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       ),
