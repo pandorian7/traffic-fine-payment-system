@@ -42,12 +42,12 @@ public class FineController {
     return ResponseEntity.ok(ApiResponse.ok(fines));
     }
 
-    // @GetMapping("/{id}")
-    // @PreAuthorize("hasRole('OFFICER')")
-    // public ResponseEntity<?> getFineById(@PathVariable Long id) {
-    // FineResponse fine = fineService.getFineById(id);
-    // return ResponseEntity.ok(ApiResponse.ok(fine));
-    // }
+    @GetMapping("/{id}")
+    @PreAuthorize("hasRole('OFFICER')")
+    public ResponseEntity<?> getFineById(@PathVariable Long id) {
+        FineResponse fine = fineService.getFineById(id);
+        return ResponseEntity.ok(ApiResponse.ok(fine));
+    }
 
     @PostMapping
     @PreAuthorize("hasRole('OFFICER')")
@@ -58,12 +58,11 @@ public class FineController {
         return ResponseEntity.ok(ApiResponse.ok(Collections.singletonMap("reference_id", referenceId)));
     }
 
-    // @PostMapping("/lookup")
-    // public ResponseEntity<?> lookupFine(@Valid @RequestBody FineLookupRequest
-    // request) {
-    // FineResponse fine = fineService.lookupFine(
-    // UUID.fromString(request.getReferenceNumber()),
-    // request.getCategoryId());
-    // return ResponseEntity.ok(ApiResponse.ok(fine));
-    // }
+    @PostMapping("/lookup")
+    public ResponseEntity<?> lookupFine(@Valid @RequestBody FineLookupRequest request) {
+        FineResponse fine = fineService.lookupFine(
+                UUID.fromString(request.getReferenceNumber()),
+                request.getCategoryId());
+        return ResponseEntity.ok(ApiResponse.ok(fine));
+    }
 }

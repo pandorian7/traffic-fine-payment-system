@@ -22,80 +22,80 @@ import io.galacto.trafficSL.repository.PaymentRepository;
 @Service
 public class AdminDashboardService {
 
-//     private final FineRepository fineRepository;
-//     private final PaymentRepository paymentRepository;
+    private final FineRepository fineRepository;
+    private final PaymentRepository paymentRepository;
 
-//     public AdminDashboardService(FineRepository fineRepository, PaymentRepository paymentRepository) {
-//         this.fineRepository = fineRepository;
-//         this.paymentRepository = paymentRepository;
-//     }
+    public AdminDashboardService(FineRepository fineRepository, PaymentRepository paymentRepository) {
+        this.fineRepository = fineRepository;
+        this.paymentRepository = paymentRepository;
+    }
 
-//     public DashboardStatsResponse getDashboardStats() {
-//         long totalFines = fineRepository.count();
-//         long pendingFines = fineRepository.countByStatus(FineStatus.PENDING);
+    public DashboardStatsResponse getDashboardStats() {
+        long totalFines = fineRepository.count();
+        long pendingFines = fineRepository.countByStatus(FineStatus.PENDING);
 
-//         BigDecimal totalCollected = paymentRepository.findAll()
-//                 .stream()
-//                 .map(p -> p.getAmountPaid())
-//                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalCollected = paymentRepository.findAll()
+                .stream()
+                .map(p -> p.getAmountPaid() != null ? BigDecimal.valueOf(p.getAmountPaid()) : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-//         double collectionRate = totalFines > 0
-//                 ? ((double) (totalFines - pendingFines) / totalFines) * 100.0
-//                 : 0.0;
+        double collectionRate = totalFines > 0
+                ? ((double) (totalFines - pendingFines) / totalFines) * 100.0
+                : 0.0;
 
-//         return DashboardStatsResponse.builder()
-//                 .totalFinesIssued(totalFines)
-//                 .totalCollected(totalCollected)
-//                 .pendingFines(pendingFines)
-//                 .collectionRate(Math.round(collectionRate * 10.0) / 10.0)
-//                 .build();
-//     }
+        return DashboardStatsResponse.builder()
+                .totalFinesIssued(totalFines)
+                .totalCollected(totalCollected)
+                .pendingFines(pendingFines)
+                .collectionRate(Math.round(collectionRate * 10.0) / 10.0)
+                .build();
+    }
 
-//     public List<DistrictCollectionResponse> getDistrictCollections() {
-//         List<Fine> allFines = fineRepository.findAll();
+    public List<DistrictCollectionResponse> getDistrictCollections() {
+        List<Fine> allFines = fineRepository.findAll();
 
-//         // Group fines by district
-//         Map<String, List<Fine>> byDistrict = allFines.stream()
-//                 .filter(f -> f.getDistrict() != null)
-//                 .collect(Collectors.groupingBy(f -> f.getDistrict().getName()));
+        // Group fines by district
+        Map<String, List<Fine>> byDistrict = allFines.stream()
+                .filter(f -> f.getDistrict() != null)
+                .collect(Collectors.groupingBy(f -> f.getDistrict().name()));
 
-//         return byDistrict.entrySet().stream()
-//                 .map(entry -> {
-//                     String districtName = entry.getKey();
-//                     List<Fine> fines = entry.getValue();
+        return byDistrict.entrySet().stream()
+                .map(entry -> {
+                    String districtName = entry.getKey();
+                    List<Fine> fines = entry.getValue();
 
-//                     String provinceName = fines.get(0).getDistrict().getProvince().getName();
-//                     long totalFineCount = fines.size();
+                    String provinceName = fines.get(0).getDistrict().getProvince().name();
+                    long totalFineCount = fines.size();
 
-//                     BigDecimal totalCollected = fines.stream()
-//                             .filter(f -> f.getStatus() == FineStatus.PAID)
-//                             .map(Fine::getAmount)
-//                             .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    BigDecimal totalCollected = fines.stream()
+                            .filter(f -> f.getStatus() == FineStatus.PAID)
+                            .map(f -> BigDecimal.valueOf(f.getAmount()))
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-//                     BigDecimal pendingAmount = fines.stream()
-//                             .filter(f -> f.getStatus() == FineStatus.PENDING)
-//                             .map(Fine::getAmount)
-//                             .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    BigDecimal pendingAmount = fines.stream()
+                            .filter(f -> f.getStatus() == FineStatus.PENDING)
+                            .map(f -> BigDecimal.valueOf(f.getAmount()))
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-//                     BigDecimal totalAmount = fines.stream()
-//                             .map(Fine::getAmount)
-//                             .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    BigDecimal totalAmount = fines.stream()
+                            .map(f -> BigDecimal.valueOf(f.getAmount()))
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-//                     double rate = totalAmount.compareTo(BigDecimal.ZERO) > 0
-//                             ? totalCollected.divide(totalAmount, 4, RoundingMode.HALF_UP)
-//                                     .multiply(BigDecimal.valueOf(100)).doubleValue()
-//                             : 0.0;
+                    double rate = totalAmount.compareTo(BigDecimal.ZERO) > 0
+                            ? totalCollected.divide(totalAmount, 4, RoundingMode.HALF_UP)
+                                    .multiply(BigDecimal.valueOf(100)).doubleValue()
+                            : 0.0;
 
-//                     return DistrictCollectionResponse.builder()
-//                             .districtName(districtName)
-//                             .provinceName(provinceName)
-//                             .totalFines(totalFineCount)
-//                             .totalCollected(totalCollected)
-//                             .pendingAmount(pendingAmount)
-//                             .collectionRate(Math.round(rate * 10.0) / 10.0)
-//                             .build();
-//                 })
-//                 .sorted((a, b) -> b.getTotalCollected().compareTo(a.getTotalCollected()))
-//                 .toList();
-//     }
+                    return DistrictCollectionResponse.builder()
+                            .districtName(districtName)
+                            .provinceName(provinceName)
+                            .totalFines(totalFineCount)
+                            .totalCollected(totalCollected)
+                            .pendingAmount(pendingAmount)
+                            .collectionRate(Math.round(rate * 10.0) / 10.0)
+                            .build();
+                })
+                .sorted((a, b) -> b.getTotalCollected().compareTo(a.getTotalCollected()))
+                .toList();
+    }
 }

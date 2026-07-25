@@ -57,21 +57,21 @@ public class FineService {
 
     }
 
-    // public FineResponse getFineById(Long id) {
-    //     Fine fine = fineRepository.findById(id)
-    //             .orElseThrow(() -> new ResourceNotFoundException("Fine", "id", id));
-    //     return FineResponse.fromEntity(fine);
-    // }
+    public FineResponse getFineById(Long id) {
+        Fine fine = fineRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Fine not found with id: " + id));
+        return FineResponse.fromEntity(fine);
+    }
 
-    // public FineResponse lookupFine(UUID referenceNumber, Long categoryId) {
-    //     Fine fine = fineRepository.findByReferenceNumber(referenceNumber)
-    //             .orElseThrow(() -> new ResourceNotFoundException("Fine", "referenceNumber", referenceNumber));
+    public FineResponse lookupFine(UUID referenceNumber, Long categoryId) {
+        Fine fine = fineRepository.findByReferenceNumber(referenceNumber)
+                .orElseThrow(() -> new ResourceNotFoundException("Fine not found with referenceNumber: " + referenceNumber));
 
-    //     // Validate category matches — prevents guessing attacks
-    //     if (!fine.getCategory().getId().equals(categoryId)) {
-    //         throw new BusinessRuleException("Fine reference and category do not match");
-    //     }
+        // Validate category matches — prevents guessing attacks
+        if (!fine.getCategory().getId().equals(categoryId)) {
+            throw new BusinessRuleException("Fine reference and category do not match");
+        }
 
-    //     return FineResponse.fromEntity(fine);
-    // }
+        return FineResponse.fromEntity(fine);
+    }
 }

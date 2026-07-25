@@ -15,9 +15,13 @@ import io.galacto.trafficSL.config.AppProperties;
 import io.galacto.trafficSL.dto.ApiResponse;
 import io.galacto.trafficSL.dto.auth.AuthLoginRequest;
 import io.galacto.trafficSL.dto.auth.AuthRegisterRequest;
+import io.galacto.trafficSL.dto.auth.UserProfileResponse;
+import io.galacto.trafficSL.entity.User;
 import io.galacto.trafficSL.repository.UserRepository;
 import io.galacto.trafficSL.service.AuthService;
+import io.galacto.trafficSL.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
 
 @RestController
 @RequestMapping("/api/auth/")
@@ -27,13 +31,15 @@ public class AuthController {
     final private AuthService authService;
     private final Environment environment;
     private final AppProperties appProperties;
+    private final UserService userService;
 
     public AuthController(UserRepository userRepository, AuthService authService, Environment environment,
-            AppProperties appProperties) {
+            AppProperties appProperties, UserService userService) {
         this.userRepository = userRepository;
         this.authService = authService;
         this.environment = environment;
         this.appProperties = appProperties;
+        this.userService = userService;
     }
 
     private ResponseCookie.ResponseCookieBuilder baseCookie(String value) {
@@ -87,5 +93,11 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .body(ApiResponse.ok());
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<?> getCurrentUser() {
+        User user = userService.getUserById(userService.getCurrentUserPrinciple().getUserId());
+        return ResponseEntity.ok(ApiResponse.ok(UserProfileResponse.fromEntity(user)));
     }
 }
