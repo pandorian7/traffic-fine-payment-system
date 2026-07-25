@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../services/fine_service.dart';
-import '../widgets/bottom_navbar.dart';
 
 class FineSearchScreen extends StatefulWidget {
   const FineSearchScreen({super.key});
@@ -48,7 +47,8 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
     setState(() => loading = true);
 
     try {
-      final categoryId = (selectedCategory != null && selectedCategory['id'] != null)
+      final categoryId =
+          (selectedCategory != null && selectedCategory['id'] != null)
           ? (selectedCategory['id'] as num).toInt()
           : 1;
 
@@ -61,7 +61,9 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Fine not found. Please check your reference number and category.'),
+            content: Text(
+              'Fine not found. Please check your reference number and category.',
+            ),
             backgroundColor: Colors.red,
             duration: Duration(seconds: 3),
           ),
@@ -70,29 +72,12 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
     } catch (e) {
       debugPrint("Search failed: $e");
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Search failed: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Search failed: $e')));
       }
     } finally {
       if (mounted) setState(() => loading = false);
-    }
-  }
-
-  void _handleNavBar(int index) {
-    switch (index) {
-      case 0:
-        Navigator.pushNamed(context, '/home');
-        break;
-      case 1:
-        // Already on search
-        break;
-      case 2:
-        Navigator.pushNamed(context, '/payment-history');
-        break;
-      case 3:
-        Navigator.pushNamed(context, '/profile');
-        break;
     }
   }
 
@@ -103,10 +88,7 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xfff8faff),
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.black, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
+        automaticallyImplyLeading: false,
         title: const Text(
           "Search Fine",
           style: TextStyle(
@@ -180,7 +162,10 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
             categories.isEmpty
                 ? Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 16,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(14),
@@ -294,7 +279,6 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavBar(currentIndex: 1, onTap: _handleNavBar),
     );
   }
 }

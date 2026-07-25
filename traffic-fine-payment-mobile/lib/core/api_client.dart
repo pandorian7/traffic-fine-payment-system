@@ -1,14 +1,23 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
+import 'env.dart';
+import 'storage_service.dart';
 
 class ApiClient {
   static late Dio dio;
   static String? _cookie;
 
+  static void clearCookie() {
+    _cookie = null;
+  }
+
   static Future<void> init() async {
+    final baseUrl = Env.get('API_BASE_URL', fallback: 'http://10.0.2.2:8080/api');
+    _cookie = await StorageService.getToken();
+
     dio = Dio(
       BaseOptions(
-        baseUrl: "http://10.0.2.2:8080/api",
+        baseUrl: baseUrl,
         headers: {
           "Content-Type": "application/json",
           "Accept": "application/json",
@@ -59,6 +68,7 @@ class ApiClient {
           final cookies = response.headers['set-cookie'];
           if (cookies != null && cookies.isNotEmpty) {
             _cookie = cookies.join('; ');
+            StorageService.saveToken(_cookie!);
           }
           return handler.next(response);
         },

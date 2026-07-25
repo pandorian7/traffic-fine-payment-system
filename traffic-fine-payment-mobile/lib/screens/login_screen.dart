@@ -27,8 +27,8 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => loading = true);
 
     try {
-      final success = await AuthService.login(email.text, password.text, selectedRole);
-      if (success) {
+      final errorMsg = await AuthService.login(email.text, password.text, selectedRole);
+      if (errorMsg == null) {
         if (!mounted) return;
         if (selectedRole == 'Police Officer') {
           Navigator.pushReplacementNamed(context, '/police-home');
@@ -38,7 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
       } else {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Login failed: Invalid email or password')),
+          SnackBar(content: Text('Login failed: $errorMsg')),
         );
       }
     } catch (e) {
@@ -306,6 +306,25 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                 ),
               ),
+              const SizedBox(height: 16),
+              if (selectedRole == 'Driver')
+                Center(
+                  child: TextButton(
+                    onPressed: () {
+                      setState(() {
+                        selectedRole = 'Police Officer';
+                      });
+                    },
+                    child: const Text(
+                      "Log as Officer",
+                      style: TextStyle(
+                        color: Color(0xFF0077E6),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ),
               const SizedBox(height: 24),
 
               // Register New User Link (Only for Drivers)
