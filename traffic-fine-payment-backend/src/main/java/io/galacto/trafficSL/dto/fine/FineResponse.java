@@ -15,6 +15,7 @@ public class FineResponse {
     private String vehicleNumber;
     private String driverName;
     private String driverPhone;
+    private String driverLicenseNumber;
     private String category;
     private String categoryDescription;
     private String officerName;
@@ -32,6 +33,8 @@ public class FineResponse {
                 .vehicleNumber(fine.getVehicleNumber())
                 .driverName(fine.getDriver().getProfile().getFullName())
                 .driverPhone(fine.getDriver().getProfile().getPhoneNumber())
+                .driverLicenseNumber(fine.getDriver().getProfile() != null ? fine.getDriver().getProfile().getLicenseNumber() : null)
+
                 .category(fine.getCategory().getCategory())
                 .categoryDescription(fine.getCategory().getDescription())
                 .officerName(fine.getOfficer().getProfile().getFullName())

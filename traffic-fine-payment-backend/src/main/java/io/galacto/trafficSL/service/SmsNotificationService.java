@@ -18,7 +18,6 @@ public class SmsNotificationService {
         this.numberFrom = properties.twilioNumberFrom();
     }
 
-
     public void sendSms(String toPhoneNumber, String message) {
         var to = new PhoneNumber(String.format("whatsapp:%s", toPhoneNumber));
         var from = new PhoneNumber(String.format("whatsapp:%s", this.numberFrom));

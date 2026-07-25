@@ -24,4 +24,7 @@ public class AuthRegisterRequest {
         message = "Invalid Sri Lankan mobile number"
     )
     private String phoneNumber;
+
+    private String licenseNumber;
 }
+
