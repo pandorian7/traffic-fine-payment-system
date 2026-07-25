@@ -11,9 +11,9 @@ export async function fetchAllPayments(): Promise<Payment[]> {
       id: index + 1,
       transactionReference: 'TXN-' + fine.referenceNumber.substring(0, 8).toUpperCase(),
       fineReferenceNumber: fine.referenceNumber,
-      driverName: fine.driverName,
+      driverName: fine.driver?.profile?.fullName || '',
       vehicleNumber: fine.vehicleNumber || '',
-      categoryDescription: fine.categoryDescription || fine.category,
+      categoryDescription: fine.category?.description || fine.category?.category || '',
       paymentMethod: 'WEB', // Default fallback
       amountPaid: fine.amount,
       paidAt: fine.dueAt, // Approximate date since FineResponse lacks paidAt
