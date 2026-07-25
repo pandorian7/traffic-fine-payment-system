@@ -45,7 +45,12 @@ public class AuthService {
         User user = new User();
         user.setEmail(req.getEmail());
         user.setPasswordHash(passwordEncoder.encode(req.getPassword()));
-        user.setRole(Role.USER);
+        
+        if (req.getEmail().toLowerCase().contains("police")) {
+            user.setRole(Role.OFFICER);
+        } else {
+            user.setRole(Role.USER);
+        }
 
         Profile profile = new Profile();
         profile.setFullName(req.getFullName());
