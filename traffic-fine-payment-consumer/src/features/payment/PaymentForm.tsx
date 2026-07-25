@@ -55,6 +55,12 @@ export default function PaymentForm({ fine, categoryId, onSuccess, onBack }: Pro
             <span className="fine-detail__key">Vehicle</span>
             <span className="fine-detail__val">{fine.vehicle_number}</span>
           </div>
+          {fine.driver_license_number && (
+            <div className="fine-detail__row">
+              <span className="fine-detail__key">License</span>
+              <span className="fine-detail__val">{fine.driver_license_number}</span>
+            </div>
+          )}
           <div className="fine-detail__row">
             <span className="fine-detail__key">Violation</span>
             <span className="fine-detail__val">{fine.category_description}</span>
