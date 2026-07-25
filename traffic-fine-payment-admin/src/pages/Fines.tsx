@@ -27,23 +27,25 @@ function statusBadgeClass(status: string): string {
 
 export default function Fines() {
   const location = useLocation();
-  const initialSearch = new URLSearchParams(location.search).get('search') || '';
+  const currentUrlSearch = new URLSearchParams(location.search).get('search');
+  const [prevUrlSearch, setPrevUrlSearch] = useState(currentUrlSearch);
 
   const [fines, setFines] = useState<Fine[]>([]);
   const [categories, setCategories] = useState<FineCategory[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState(initialSearch);
+  const [search, setSearch] = useState(currentUrlSearch || '');
+
+  if (currentUrlSearch !== prevUrlSearch) {
+    setPrevUrlSearch(currentUrlSearch);
+    if (currentUrlSearch !== null) {
+      setSearch(currentUrlSearch);
+    }
+  }
   const [statusFilter, setStatusFilter] = useState('All');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedFine, setSelectedFine] = useState<Fine | null>(null);
 
-  useEffect(() => {
-    const urlQuery = new URLSearchParams(location.search).get('search');
-    if (urlQuery !== null) {
-      setSearch(urlQuery);
-    }
-  }, [location.search]);
 
   useEffect(() => {
     async function load() {

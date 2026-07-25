@@ -7,6 +7,7 @@ import Fines from './pages/Fines';
 import Payments from './pages/Payments';
 import Categories from './pages/Categories';
 import Districts from './pages/Districts';
+import RegisterOfficer from './pages/RegisterOfficer';
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
             <Route path="/payments" element={<Payments />} />
             <Route path="/categories" element={<Categories />} />
             <Route path="/districts" element={<Districts />} />
+            <Route path="/officers/new" element={<RegisterOfficer />} />
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

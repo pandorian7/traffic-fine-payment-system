@@ -17,20 +17,22 @@ function formatCurrency(value: number): string {
 
 export default function Payments() {
   const location = useLocation();
-  const initialSearch = new URLSearchParams(location.search).get('search') || '';
+  const currentUrlSearch = new URLSearchParams(location.search).get('search');
+  const [prevUrlSearch, setPrevUrlSearch] = useState(currentUrlSearch);
 
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState(initialSearch);
+  const [search, setSearch] = useState(currentUrlSearch || '');
+
+  if (currentUrlSearch !== prevUrlSearch) {
+    setPrevUrlSearch(currentUrlSearch);
+    if (currentUrlSearch !== null) {
+      setSearch(currentUrlSearch);
+    }
+  }
   const [methodFilter, setMethodFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
 
-  useEffect(() => {
-    const urlQuery = new URLSearchParams(location.search).get('search');
-    if (urlQuery !== null) {
-      setSearch(urlQuery);
-    }
-  }, [location.search]);
 
   useEffect(() => {
     async function load() {
