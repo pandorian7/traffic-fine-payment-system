@@ -68,7 +68,8 @@ export async function getCategories(): Promise<FineCategory[]> {
 /**
  * POST /api/fines/lookup
  * Looks up a fine by its UUID reference number + numeric category ID.
- * ⚠️  Backend endpoint is currently commented out in FineController.java.
+ * Field names are snake_case because the backend uses
+ * spring.jackson.property-naming-strategy=SNAKE_CASE for both read & write.
  *
  * @param referenceNumber - UUID string from the fine sheet
  * @param categoryId      - numeric ID of the selected category
@@ -79,7 +80,10 @@ export async function lookupFine(
 ): Promise<FineResponse> {
   return apiFetch<FineResponse>(ENDPOINTS.FINE_LOOKUP, {
     method: 'POST',
-    body: JSON.stringify({ referenceNumber, categoryId }),
+    body: JSON.stringify({
+      reference_number: referenceNumber,
+      category_id: categoryId,
+    }),
   });
 }
 
@@ -87,6 +91,7 @@ export async function lookupFine(
  * POST /api/payments
  * Submits a payment for the given fine. Amount is derived server-side —
  * never trusted from the client (security by design).
+ * Field names are snake_case for the same reason as lookupFine above.
  *
  * @param referenceNumber - UUID string of the fine
  * @param categoryId      - numeric ID of the fine category
@@ -98,9 +103,9 @@ export async function processPayment(
   return apiFetch<PaymentResponse>(ENDPOINTS.PAYMENT, {
     method: 'POST',
     body: JSON.stringify({
-      referenceNumber,
-      categoryId,
-      paymentMethod: 'WEB',
+      reference_number: referenceNumber,
+      category_id: categoryId,
+      payment_method: 'WEB',
     }),
   });
 }
