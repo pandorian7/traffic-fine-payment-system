@@ -8,6 +8,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Shield,
+  UserPlus,
 } from 'lucide-react';
 import './Sidebar.css';
 
@@ -20,6 +21,7 @@ const navItems = [
   { section: 'Overview' },
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   { section: 'Management' },
+  { label: 'Officers', path: '/officers/new', icon: UserPlus },
   { label: 'Fines', path: '/fines', icon: FileText },
   { label: 'Payments', path: '/payments', icon: CreditCard },
   { section: 'Configuration' },
