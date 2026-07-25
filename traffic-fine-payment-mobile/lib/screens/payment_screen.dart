@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'payment_success_screen.dart';
+import '../services/payment_service.dart';
 import '../widgets/bottom_navbar.dart';
 
 class PaymentScreen extends StatefulWidget {
@@ -12,20 +12,56 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> {
   bool loading = false;
-  String selectedMethod = "visa"; // Toggle tracking matching UI configuration
+  String selectedMethod = "MOBILE"; // Maps to PaymentMethod enum in backend
 
   void payNow() async {
     setState(() => loading = true);
-    await Future.delayed(
-      const Duration(milliseconds: 800),
-    ); // Smooth local network transition simulation
-    setState(() => loading = false);
 
-    if (!mounted) return;
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => PaymentSuccessScreen()),
-    );
+    try {
+      final Map<String, dynamic> fineData =
+          (widget.fine ?? ModalRoute.of(context)?.settings.arguments)
+              as Map<String, dynamic>? ??
+              {};
+
+      final referenceNumber =
+          fineData['reference_number']?.toString() ?? fineData['referenceNumber']?.toString() ?? '';
+      final categoryId =
+          (fineData['category_id'] as num?)?.toInt() ?? 1;
+
+      Map<String, dynamic>? result;
+      if (referenceNumber.isNotEmpty) {
+        result = await PaymentService.processPayment(
+          referenceNumber: referenceNumber,
+          categoryId: categoryId,
+          paymentMethod: selectedMethod,
+        );
+      }
+
+      if (!mounted) return;
+
+      if (result != null) {
+        Navigator.pushReplacementNamed(context, '/success');
+      } else {
+        // Fallback: navigate to success for demo when payment endpoint is disabled
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Payment endpoint not available — navigating to success for demo.'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+        await Future.delayed(const Duration(seconds: 2));
+        if (!mounted) return;
+        Navigator.pushReplacementNamed(context, '/success');
+      }
+    } catch (e) {
+      debugPrint("Payment failed: $e");
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Payment failed: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
 
   void _handleNavBar(int index) {
@@ -47,6 +83,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final Map<String, dynamic> fineData =
+        (widget.fine ?? ModalRoute.of(context)?.settings.arguments)
+            as Map<String, dynamic>? ??
+            {};
+
+    final double amount =
+        (fineData['amount'] as num?)?.toDouble() ?? 5000.0;
+    final double serviceFee = 50.0;
+    final double total = amount + serviceFee;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFF),
       appBar: AppBar(
@@ -84,44 +130,33 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   ),
                   const SizedBox(height: 12),
 
-                  // Option 1: Visa Card Selection Box
                   _buildPaymentMethodCard(
-                    id: "visa",
-                    title: "Visa •••• 4821",
-                    subtitle: "Default",
-                    iconText: "CARD",
+                    id: "MOBILE",
+                    title: "Mobile Payment",
+                    subtitle: "Pay via mobile banking",
+                    iconText: "MOB",
                   ),
-
-                  // Option 2: Mastercard Selection Box
                   _buildPaymentMethodCard(
-                    id: "mastercard",
-                    title: "Mastercard •••• 9012",
-                    subtitle: "Personal",
-                    iconText: "CARD",
+                    id: "WEB",
+                    title: "Web Payment",
+                    subtitle: "Pay via online portal",
+                    iconText: "WEB",
                   ),
-
-                  // Option 3: LankaQR Selection Box
-                  _buildPaymentMethodCard(
-                    id: "lankaqr",
-                    title: "LankaQR",
-                    subtitle: "Scan & Pay",
-                    iconText: "CARD",
-                  ),
-
                   const SizedBox(height: 32),
 
-                  // Price Breakdowns Panel Details Card
-                  _buildPriceSummaryRow("Fine amount", "Rs. 5,000"),
+                  // Price breakdown
+                  _buildPriceSummaryRow(
+                      "Fine amount", "Rs. ${amount.toStringAsFixed(0)}"),
                   const SizedBox(height: 12),
-                  _buildPriceSummaryRow("Service fee", "Rs. 50"),
+                  _buildPriceSummaryRow("Service fee", "Rs. ${serviceFee.toStringAsFixed(0)}"),
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16.0),
                     child: Divider(color: Color(0xFFE2E8F0), thickness: 1),
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: const [
-                      Text(
+                    children: [
+                      const Text(
                         "Total",
                         style: TextStyle(
                           fontSize: 16,
@@ -130,8 +165,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         ),
                       ),
                       Text(
-                        "Rs. 5,050",
-                        style: TextStyle(
+                        "Rs. ${total.toStringAsFixed(0)}",
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: Colors.black87,
@@ -144,7 +179,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             ),
           ),
 
-          // Confirm Blue Button Bottom Frame Block
+          // Confirm Button
           Padding(
             padding: const EdgeInsets.all(24.0),
             child: SizedBox(
@@ -191,7 +226,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     required String subtitle,
     required String iconText,
   }) {
-    bool isSelected = selectedMethod == id;
+    final bool isSelected = selectedMethod == id;
     return GestureDetector(
       onTap: () => setState(() => selectedMethod = id),
       child: Container(
@@ -201,9 +236,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected
-                ? const Color(0xFF0077E6)
-                : const Color(0xFFE2E8F0),
+            color: isSelected ? const Color(0xFF0077E6) : Colors.grey.withValues(alpha: 0.5),
             width: isSelected ? 2 : 1,
           ),
         ),
