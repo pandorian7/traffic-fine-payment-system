@@ -28,6 +28,8 @@ export interface RegisterRequest {
   password: string;
   fullName: string;
   phoneNumber: string;   // Sri Lankan format: +94XXXXXXXXX or 07XXXXXXXX
+  licenseNumber: string; // Driving licence, e.g. B1234567
+  nic: string;           // 9 digits + V/X, or 12 digits
 }
 
 /** POST /api/auth/login request */

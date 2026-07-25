@@ -25,6 +25,27 @@ public class AuthRegisterRequest {
     )
     private String phoneNumber;
 
+    /**
+     * Sri Lankan driving licence number, e.g. B1234567. Required because
+     * registration only ever creates driver accounts, and the whole
+     * fine-settlement flow ends with the driver retrieving this licence.
+     */
+    @NotBlank(message = "Driving licence number is required")
+    @Pattern(
+        regexp = "^[A-Za-z]\\d{7}$",
+        message = "Invalid driving licence number (expected format: B1234567)"
+    )
     private String licenseNumber;
+
+    /**
+     * National Identity Card number — either the old 9-digit form ending in
+     * V or X, or the new 12-digit form.
+     */
+    @NotBlank(message = "NIC is required")
+    @Pattern(
+        regexp = "^(?:\\d{9}[VvXx]|\\d{12})$",
+        message = "Invalid NIC (expected 9 digits followed by V/X, or 12 digits)"
+    )
+    private String nic;
 }
 
