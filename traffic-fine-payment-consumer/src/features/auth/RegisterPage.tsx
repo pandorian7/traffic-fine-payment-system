@@ -55,10 +55,17 @@ export default function RegisterPage({ onSuccess, onGoLogin }: Props) {
     setLoading(true);
 
     try {
+      let formattedPhone = form.phoneNumber.trim();
+      if (formattedPhone.startsWith('0')) {
+        formattedPhone = '+94' + formattedPhone.substring(1);
+      } else if (formattedPhone.startsWith('7')) {
+        formattedPhone = '+94' + formattedPhone;
+      }
+
       await register({
         fullName:      form.fullName.trim(),
         email:         form.email.trim(),
-        phoneNumber:   form.phoneNumber.trim(),
+        phoneNumber:   formattedPhone,
         licenseNumber: form.licenseNumber.trim() || undefined,
         password:      form.password,
       });
