@@ -12,8 +12,7 @@ export const ENDPOINTS = {
   /** GET — list all fine categories */
   CATEGORIES:  `${API_BASE}/categories`,
 
-  /** POST — look up a fine by referenceNumber + categoryId
-   *  ⚠️  Backend: currently commented out — needs uncommenting in FineController */
+  /** POST — look up a fine by reference_number + category_id */
   FINE_LOOKUP: `${API_BASE}/fines/lookup`,
 
   /** POST — submit a payment (public, no auth) */

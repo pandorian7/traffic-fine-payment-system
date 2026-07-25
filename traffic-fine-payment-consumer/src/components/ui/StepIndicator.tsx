@@ -1,4 +1,3 @@
-import React from 'react';
 import type { Step } from '../../types/fine.types';
 
 export default function StepIndicator({ step }: { step: Step }) {
