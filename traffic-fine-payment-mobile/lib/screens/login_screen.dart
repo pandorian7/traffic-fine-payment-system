@@ -27,25 +27,29 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => loading = true);
 
     try {
-      final errorMsg = await AuthService.login(email.text, password.text, selectedRole);
-      if (errorMsg == null) {
-        if (!mounted) return;
-        if (selectedRole == 'Police Officer') {
-          Navigator.pushReplacementNamed(context, '/police-home');
-        } else {
-          Navigator.pushReplacementNamed(context, '/home');
-        }
+      // The role comes from the backend (GET /api/auth/me), not from
+      // selectedRole — that toggle is only a UI affordance. Picking
+      // "Police Officer" must not be enough to reach the officer screens.
+      final role = await AuthService.login(email.text, password.text);
+
+      if (!mounted) return;
+      if (role == 'OFFICER') {
+        Navigator.pushReplacementNamed(context, '/police-home');
       } else {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Login failed: $errorMsg')),
-        );
+        Navigator.pushReplacementNamed(context, '/home');
       }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
     } catch (e) {
       debugPrint("Login failed: $e");
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Login failed: $e')),
+        const SnackBar(
+          content: Text('Could not reach the server. Please try again.'),
+        ),
       );
     }
 
@@ -306,25 +310,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                 ),
               ),
-              const SizedBox(height: 16),
-              if (selectedRole == 'Driver')
-                Center(
-                  child: TextButton(
-                    onPressed: () {
-                      setState(() {
-                        selectedRole = 'Police Officer';
-                      });
-                    },
-                    child: const Text(
-                      "Log as Officer",
-                      style: TextStyle(
-                        color: Color(0xFF0077E6),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                ),
               const SizedBox(height: 24),
 
               // Register New User Link (Only for Drivers)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart' show ApiException;
 import '../services/fine_service.dart';
 
 class FineSearchScreen extends StatefulWidget {
@@ -47,34 +48,34 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
     setState(() => loading = true);
 
     try {
-      final categoryId =
-          (selectedCategory != null && selectedCategory['id'] != null)
+      final categoryId = (selectedCategory != null && selectedCategory['id'] != null)
           ? (selectedCategory['id'] as num).toInt()
           : 1;
 
       final result = await FineService.lookupFine(controller.text, categoryId);
 
       if (!mounted) return;
-
-      if (result != null) {
-        Navigator.pushNamed(context, '/details', arguments: result);
-      } else {
+      Navigator.pushNamed(context, '/details', arguments: result);
+    } on ApiException catch (e) {
+      // The backend distinguishes "no such reference" from "category does not
+      // match", so show its message rather than one generic string.
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Fine not found. Please check your reference number and category.',
-            ),
+          SnackBar(
+            content: Text(e.message),
             backgroundColor: Colors.red,
-            duration: Duration(seconds: 3),
+            duration: const Duration(seconds: 3),
           ),
         );
       }
     } catch (e) {
       debugPrint("Search failed: $e");
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Search failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not reach the server. Please try again.'),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => loading = false);
@@ -88,7 +89,10 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xfff8faff),
         elevation: 0,
-        automaticallyImplyLeading: false,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios, color: Colors.black, size: 20),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: const Text(
           "Search Fine",
           style: TextStyle(
@@ -162,10 +166,7 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
             categories.isEmpty
                 ? Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 16,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(14),
@@ -279,6 +280,8 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
           ],
         ),
       ),
+      // No bottom navigation here: this screen is a tab inside DashboardScreen,
+      // which owns the nav bar. Rendering one here would stack two.
     );
   }
 }

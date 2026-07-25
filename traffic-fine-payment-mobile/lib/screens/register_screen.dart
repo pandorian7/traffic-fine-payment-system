@@ -68,7 +68,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => loading = true);
 
     try {
-      final errorMsg = await AuthService.register(
+      await AuthService.register(
         email: email.text.trim(),
         password: password.text.trim(),
         fullName: name.text.trim(),
@@ -77,33 +77,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
         nic: nic.text.trim(),
       );
 
-      if (errorMsg == null) {
-        if (!mounted) return;
+      if (!mounted) return;
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Registration successful. Please log in.'),
-          ),
-        );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Registration successful. Please log in.'),
+        ),
+      );
 
-        Navigator.pop(context);
-      } else {
-        if (!mounted) return;
+      Navigator.pop(context);
+    } on ApiException catch (e) {
+      if (!mounted) return;
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Registration failed: $errorMsg'),
-          ),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
     } catch (e) {
       debugPrint("Registration failed: $e");
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Registration failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not reach the server. Please try again.'),
+        ),
+      );
     }
 
     if (mounted) {

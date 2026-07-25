@@ -17,7 +17,9 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   int _currentIndex = 0;
-  String _role = 'Driver';
+
+  /// Role as reported by the backend: OFFICER, ADMIN or USER.
+  String _role = 'USER';
   bool _loading = true;
 
   @override
@@ -30,7 +32,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final savedRole = await StorageService.getRole();
     if (mounted) {
       setState(() {
-        _role = savedRole ?? 'Driver';
+        _role = (savedRole ?? 'USER').toUpperCase();
         _loading = false;
       });
     }
@@ -46,7 +48,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     }
 
-    final isOfficer = _role == 'Police Officer';
+    final isOfficer = _role == 'OFFICER';
 
     final List<Widget> children = isOfficer
         ? [

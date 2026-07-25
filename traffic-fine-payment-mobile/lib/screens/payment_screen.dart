@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart' show ApiException;
 import '../services/payment_service.dart';
 import '../widgets/bottom_navbar.dart';
 
@@ -28,36 +29,41 @@ class _PaymentScreenState extends State<PaymentScreen> {
       final categoryId =
           (fineData['category_id'] as num?)?.toInt() ?? 1;
 
-      Map<String, dynamic>? result;
-      if (referenceNumber.isNotEmpty) {
-        result = await PaymentService.processPayment(
-          referenceNumber: referenceNumber,
-          categoryId: categoryId,
-          paymentMethod: selectedMethod,
-        );
-      }
-
-      if (!mounted) return;
-
-      if (result != null) {
-        Navigator.pushReplacementNamed(context, '/success');
-      } else {
-        // Fallback: navigate to success for demo when payment endpoint is disabled
+      if (referenceNumber.isEmpty) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Payment endpoint not available — navigating to success for demo.'),
-            duration: Duration(seconds: 2),
+            content: Text('This fine has no reference number to pay against.'),
+            backgroundColor: Colors.red,
           ),
         );
-        await Future.delayed(const Duration(seconds: 2));
-        if (!mounted) return;
-        Navigator.pushReplacementNamed(context, '/success');
+        return;
       }
+
+      final result = await PaymentService.processPayment(
+        referenceNumber: referenceNumber,
+        categoryId: categoryId,
+        paymentMethod: selectedMethod,
+      );
+
+      if (!mounted) return;
+      // Only reached when the backend confirmed the payment. Never navigate to
+      // the success screen on failure - the driver would believe the fine was
+      // settled and the officer would never receive the SMS.
+      Navigator.pushReplacementNamed(context, '/success', arguments: result);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: Colors.red),
+      );
     } catch (e) {
       debugPrint("Payment failed: $e");
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Payment failed: $e')),
+        const SnackBar(
+          content: Text('Could not reach the server. Your card was not charged.'),
+          backgroundColor: Colors.red,
+        ),
       );
     } finally {
       if (mounted) setState(() => loading = false);

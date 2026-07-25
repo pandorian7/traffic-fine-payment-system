@@ -25,12 +25,14 @@ public class AuthRegisterRequest {
     )
     private String phoneNumber;
 
-    /**
-     * Sri Lankan driving licence number, e.g. B1234567. Required because
-     * registration only ever creates driver accounts, and the whole
-     * fine-settlement flow ends with the driver retrieving this licence.
+    /*
+     * Registration now creates officers as well as drivers (AuthService assigns
+     * OFFICER by email), so the role-specific identifiers below cannot be
+     * mandatory — an officer has no licence or NIC, and a driver has no badge.
+     * @Pattern permits null, so each value is format-checked only when supplied.
      */
-    @NotBlank(message = "Driving licence number is required")
+
+    /** Sri Lankan driving licence number, e.g. B1234567. Drivers only. */
     @Pattern(
         regexp = "^[A-Za-z]\\d{7}$",
         message = "Invalid driving licence number (expected format: B1234567)"
@@ -39,15 +41,15 @@ public class AuthRegisterRequest {
 
     /**
      * National Identity Card number — either the old 9-digit form ending in
-     * V or X, or the new 12-digit form.
+     * V or X, or the new 12-digit form. Drivers only.
      */
-    @NotBlank(message = "NIC is required")
     @Pattern(
         regexp = "^(?:\\d{9}[VvXx]|\\d{12})$",
         message = "Invalid NIC (expected 9 digits followed by V/X, or 12 digits)"
     )
     private String nic;
 
+    /** Police badge number. Officers only. */
     private String badgeNumber;
 }
 

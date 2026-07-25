@@ -174,21 +174,6 @@ export default function RegisterPage({ onSuccess, onGoLogin }: Props) {
             }
           </div>
 
-          <div className="pay-field">
-            <label className="pay-label" htmlFor="reg-license">
-              Driver License Number
-            </label>
-            <input
-              id="reg-license"
-              type="text"
-              className="pay-input"
-              placeholder="Optional"
-              value={form.licenseNumber}
-              onChange={set('licenseNumber')}
-              disabled={loading}
-            />
-          </div>
-
           <div className="pay-field__row">
             <div className="pay-field">
               <label className="pay-label" htmlFor="reg-licence">

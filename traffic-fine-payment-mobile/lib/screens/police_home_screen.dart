@@ -13,12 +13,20 @@ class _PoliceHomeScreenState extends State<PoliceHomeScreen> {
   final ScrollController _scrollController = ScrollController();
   List<dynamic> fines = [];
   bool loading = true;
+  String? loadError;
+
   double totalIssued = 0.0;
+  double totalCollected = 0.0;
   int issuedCount = 0;
+  int pendingCount = 0;
+
+  String officerName = "Police Account";
+  String officerInitials = "POL";
 
   @override
   void initState() {
     super.initState();
+    loadOfficer();
     loadFines();
   }
 
@@ -28,35 +36,79 @@ class _PoliceHomeScreenState extends State<PoliceHomeScreen> {
     super.dispose();
   }
 
+  /// Identity comes from GET /api/auth/me rather than being hardcoded.
+  Future<void> loadOfficer() async {
+    try {
+      final profile = await AuthService.getCurrentUser();
+      if (!mounted) return;
+      final name = profile['full_name']?.toString();
+      final badge = profile['badge_number']?.toString();
+      setState(() {
+        if (name != null && name.isNotEmpty) {
+          officerName = badge != null && badge.isNotEmpty ? "$name · $badge" : name;
+          officerInitials = _initialsOf(name);
+        }
+      });
+    } catch (e) {
+      // Non-fatal: the fines list is the point of this screen, so fall back to
+      // the generic header rather than blocking on identity.
+      debugPrint("Could not load officer profile: $e");
+    }
+  }
+
+  static String _initialsOf(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+    if (parts.isEmpty) return "POL";
+    final letters = parts.take(2).map((p) => p[0].toUpperCase()).join();
+    return letters.isEmpty ? "POL" : letters;
+  }
+
   Future<void> loadFines() async {
-    setState(() => loading = true);
+    setState(() {
+      loading = true;
+      loadError = null;
+    });
+
     try {
       final fetchedFines = await FineService.getIssuedFines();
-      if (fetchedFines.isNotEmpty) {
-        setState(() {
-          fines = fetchedFines;
-          calculateTotals();
-        });
-      } else {
-        setState(() {
-          fines = [];
-          calculateTotals();
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        fines = fetchedFines;
+        calculateTotals();
+        loading = false;
+      });
     } catch (e) {
-      debugPrint("Failed to load fines: $e");
-    } finally {
-      setState(() => loading = false);
+      if (!mounted) return;
+      setState(() {
+        // Surface the failure instead of silently showing zeros, which used to
+        // be indistinguishable from an officer who had issued nothing.
+        loadError = e is ApiException ? e.message : "Could not load your fines.";
+        fines = [];
+        calculateTotals();
+        loading = false;
+      });
     }
   }
 
   void calculateTotals() {
     double total = 0.0;
+    double collected = 0.0;
+    int pending = 0;
+
     for (var fine in fines) {
-      total += (fine['amount'] as num).toDouble();
+      final amount = (fine['amount'] as num?)?.toDouble() ?? 0.0;
+      total += amount;
+      if (fine['status']?.toString() == 'PAID') {
+        collected += amount;
+      } else {
+        pending++;
+      }
     }
+
     totalIssued = total;
+    totalCollected = collected;
     issuedCount = fines.length;
+    pendingCount = pending;
   }
 
 
@@ -88,9 +140,9 @@ class _PoliceHomeScreenState extends State<PoliceHomeScreen> {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            "Police Account",
-                            style: TextStyle(
+                          Text(
+                            officerName,
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
@@ -106,10 +158,10 @@ class _PoliceHomeScreenState extends State<PoliceHomeScreen> {
                           shape: BoxShape.circle,
                           color: Colors.white.withValues(alpha: 0.2),
                         ),
-                        child: const Center(
+                        child: Center(
                           child: Text(
-                            "POL",
-                            style: TextStyle(
+                            officerInitials,
+                            style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
                             ),
@@ -151,10 +203,25 @@ class _PoliceHomeScreenState extends State<PoliceHomeScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          "$issuedCount total fine${issuedCount == 1 ? '' : 's'}",
+                          "$issuedCount total fine${issuedCount == 1 ? '' : 's'}"
+                          " · $pendingCount pending",
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.6),
                             fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Divider(
+                          height: 1,
+                          color: Colors.white.withValues(alpha: 0.2),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          "Rs. ${totalCollected.toStringAsFixed(0)} collected",
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
@@ -240,12 +307,34 @@ class _PoliceHomeScreenState extends State<PoliceHomeScreen> {
                               ),
                               const SizedBox(height: 16),
 
-                              if (fines.isEmpty)
+                              if (loadError != null)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 20.0),
+                                  child: Column(
+                                    children: [
+                                      const Icon(Icons.cloud_off,
+                                          color: Colors.grey, size: 32),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        loadError!,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(color: Colors.grey),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      TextButton.icon(
+                                        onPressed: loadFines,
+                                        icon: const Icon(Icons.refresh, size: 18),
+                                        label: const Text("Retry"),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else if (fines.isEmpty)
                                 const Padding(
                                   padding: EdgeInsets.symmetric(vertical: 20.0),
                                   child: Center(
                                     child: Text(
-                                      "No recent fines issued",
+                                      "No fines issued yet",
                                       style: TextStyle(color: Colors.grey),
                                     ),
                                   ),
@@ -269,9 +358,9 @@ class _PoliceHomeScreenState extends State<PoliceHomeScreen> {
                                         );
                                       },
                                       child: _buildActivityRow(
-                                        fine['reference_number']?.toString() ?? '',
+                                        _shortRef(fine['reference_number']),
                                         fine['category_description']?.toString() ?? 'Traffic Violation',
-                                        "Rs. ${(fine['amount'] as num).toDouble().toStringAsFixed(0)}",
+                                        "Rs. ${((fine['amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)}",
                                         fine['status']?.toString() ?? 'PENDING',
                                         isPaid ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
                                       ),
@@ -288,6 +377,15 @@ class _PoliceHomeScreenState extends State<PoliceHomeScreen> {
         ),
       ),
     );
+  }
+
+  /// Reference numbers are UUIDs, which are far too long for a list row.
+  /// The first block is enough for an officer to match against a fine sheet.
+  static String _shortRef(dynamic reference) {
+    final ref = reference?.toString() ?? '';
+    if (ref.isEmpty) return '—';
+    final firstBlock = ref.split('-').first;
+    return firstBlock.toUpperCase();
   }
 
   // Home Feature Action Cards Builder Method

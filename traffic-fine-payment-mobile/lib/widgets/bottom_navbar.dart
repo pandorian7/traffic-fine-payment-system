@@ -3,18 +3,20 @@ import 'package:flutter/material.dart';
 class BottomNavBar extends StatelessWidget {
   final int currentIndex;
   final Function(int) onTap;
+
+  /// Role as reported by the backend: OFFICER, ADMIN or USER.
   final String role;
 
   const BottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
-    this.role = 'Driver',
+    this.role = 'USER',
   });
 
   @override
   Widget build(BuildContext context) {
-    final isOfficer = role == 'Police Officer';
+    final isOfficer = role.toUpperCase() == 'OFFICER';
     return BottomNavigationBar(
       currentIndex: currentIndex,
       onTap: onTap,
