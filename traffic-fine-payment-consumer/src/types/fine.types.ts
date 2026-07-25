@@ -24,12 +24,13 @@ export interface AuthUser {
 
 /** POST /api/auth/register request */
 export interface RegisterRequest {
-  email: string;
-  password: string;
   fullName: string;
+  email: string;
   phoneNumber: string;   // Sri Lankan format: +94XXXXXXXXX or 07XXXXXXXX
   licenseNumber: string; // Driving licence, e.g. B1234567
   nic: string;           // 9 digits + V/X, or 12 digits
+  password?: string;
+  badgeNumber?: string;
 }
 
 /** POST /api/auth/login request */
@@ -58,6 +59,7 @@ export interface FineResponse {
   vehicle_number: string;
   driver_name: string;
   driver_phone: string;
+  driver_license_number?: string;
   category: string;
   category_description: string;
   officer_name: string;

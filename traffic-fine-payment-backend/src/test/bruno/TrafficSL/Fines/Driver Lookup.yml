@@ -1,0 +1,19 @@
+info:
+  name: Driver Lookup
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: http://localhost:8080/api/fines/driver-lookup?licenseNumber=B7654321
+  params:
+    - name: licenseNumber
+      value: B7654321
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

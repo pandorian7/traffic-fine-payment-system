@@ -1,0 +1,25 @@
+info:
+  name: Register Officer
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: http://localhost:8080/api/auth/register
+  body:
+    type: json
+    data: |-
+      { 
+        "email": "officer.police@gov.lk",
+        "full_name": "Officer Smith",
+        "password": "officer123",
+        "phone_number": "0771116666",
+        "badge_number": "BP999888"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -18,12 +18,13 @@ public class FineCreateRequest {
     @NotBlank(message = "vehicle_number is required")
     private String vehicleNumber;
 
-    @NotNull(message = "driver_id is required")
     @org.hibernate.validator.constraints.UUID(message = "valid UUID required")
     private String driverId;
 
+    private String licenseNumber;
+
     public UUID getDriverId() {
-        return UUID.fromString(driverId);
+        return driverId != null ? UUID.fromString(driverId) : null;
     }
 
     @NotNull(message = "fine_category is required")

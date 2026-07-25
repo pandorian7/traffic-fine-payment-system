@@ -68,10 +68,17 @@ export default function RegisterPage({ onSuccess, onGoLogin }: Props) {
     setLoading(true);
 
     try {
+      let formattedPhone = form.phoneNumber.trim();
+      if (formattedPhone.startsWith('0')) {
+        formattedPhone = '+94' + formattedPhone.substring(1);
+      } else if (formattedPhone.startsWith('7')) {
+        formattedPhone = '+94' + formattedPhone;
+      }
+
       await register({
         fullName:      form.fullName.trim(),
         email:         form.email.trim(),
-        phoneNumber:   form.phoneNumber.trim(),
+        phoneNumber:   formattedPhone,
         licenseNumber: form.licenseNumber.trim().toUpperCase(),
         nic:           form.nic.trim().toUpperCase(),
         password:      form.password,
@@ -165,6 +172,21 @@ export default function RegisterPage({ onSuccess, onGoLogin }: Props) {
               ? <span className="pay-error-text">{errors.phoneNumber}</span>
               : <span className="pay-hint-text">Sri Lankan mobile number format</span>
             }
+          </div>
+
+          <div className="pay-field">
+            <label className="pay-label" htmlFor="reg-license">
+              Driver License Number
+            </label>
+            <input
+              id="reg-license"
+              type="text"
+              className="pay-input"
+              placeholder="Optional"
+              value={form.licenseNumber}
+              onChange={set('licenseNumber')}
+              disabled={loading}
+            />
           </div>
 
           <div className="pay-field__row">

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Search, CreditCard, Smartphone, Globe, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { fetchAllPayments } from '../services/paymentApi';
 import type { Payment } from '../types';
@@ -15,11 +16,21 @@ function formatCurrency(value: number): string {
 }
 
 export default function Payments() {
+  const location = useLocation();
+  const initialSearch = new URLSearchParams(location.search).get('search') || '';
+
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [methodFilter, setMethodFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    const urlQuery = new URLSearchParams(location.search).get('search');
+    if (urlQuery !== null) {
+      setSearch(urlQuery);
+    }
+  }, [location.search]);
 
   useEffect(() => {
     async function load() {
@@ -31,11 +42,16 @@ export default function Payments() {
   }, []);
 
   const filtered = useMemo(() => {
+    const s = search.trim().toLowerCase();
     return payments.filter((p) => {
       const matchesSearch =
-        p.transactionReference.toLowerCase().includes(search.toLowerCase()) ||
-        p.fineReferenceNumber.toLowerCase().includes(search.toLowerCase()) ||
-        p.driverName.toLowerCase().includes(search.toLowerCase());
+        !s ||
+        p.transactionReference.toLowerCase().includes(s) ||
+        p.fineReferenceNumber.toLowerCase().includes(s) ||
+        p.driverName.toLowerCase().includes(s) ||
+        (p.vehicleNumber && p.vehicleNumber.toLowerCase().includes(s)) ||
+        (p.categoryDescription && p.categoryDescription.toLowerCase().includes(s)) ||
+        p.amountPaid.toString().includes(s);
       const matchesMethod = methodFilter === 'All' || p.paymentMethod === methodFilter;
       return matchesSearch && matchesMethod;
     });
@@ -47,6 +63,31 @@ export default function Payments() {
   const totalAmount = payments.reduce((sum, p) => sum + p.amountPaid, 0);
   const webCount = payments.filter((p) => p.paymentMethod === 'WEB').length;
   const mobileCount = payments.filter((p) => p.paymentMethod === 'MOBILE').length;
+
+  const handleExportCSV = () => {
+    if (!filtered.length) return;
+
+    const headers = ['Transaction Ref', 'Fine Ref', 'Driver Name', 'Vehicle Number', 'Category', 'Amount (Rs)', 'Method', 'Paid Date'];
+    const rows = filtered.map((p) => [
+      `"${p.transactionReference}"`,
+      `"${p.fineReferenceNumber}"`,
+      `"${p.driverName.replace(/"/g, '""')}"`,
+      `"${(p.vehicleNumber || '').replace(/"/g, '""')}"`,
+      `"${(p.categoryDescription || '').replace(/"/g, '""')}"`,
+      p.amountPaid,
+      p.paymentMethod,
+      `"${formatDate(p.paidAt)}"`,
+    ]);
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `payments_export_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   if (loading) {
     return (
@@ -99,7 +140,7 @@ export default function Payments() {
         </div>
         <div className="fines-toolbar__right">
           <span className="fines-toolbar__count">{filtered.length} payments</span>
-          <button className="btn btn--ghost btn--sm"><Download size={14} /> Export</button>
+          <button className="btn btn--ghost btn--sm" onClick={handleExportCSV}><Download size={14} /> Export</button>
         </div>
       </div>
 

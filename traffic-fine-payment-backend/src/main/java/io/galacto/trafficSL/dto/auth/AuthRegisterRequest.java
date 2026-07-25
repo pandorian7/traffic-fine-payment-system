@@ -47,5 +47,7 @@ public class AuthRegisterRequest {
         message = "Invalid NIC (expected 9 digits followed by V/X, or 12 digits)"
     )
     private String nic;
+
+    private String badgeNumber;
 }
 
