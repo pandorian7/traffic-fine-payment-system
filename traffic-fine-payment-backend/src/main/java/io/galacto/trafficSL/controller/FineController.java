@@ -1,6 +1,5 @@
 package io.galacto.trafficSL.controller;
 
-import java.security.Principal;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -31,16 +30,24 @@ public class FineController {
     @GetMapping("/all")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> getAllFines() {
-    List<FineResponse> fines = fineService.getAllFines();
-    return ResponseEntity.ok(ApiResponse.ok(fines));
+        List<FineResponse> fines = fineService.getAllFines();
+        return ResponseEntity.ok(ApiResponse.ok(fines));
     }
 
     @GetMapping("/issued")
     @PreAuthorize("hasRole('OFFICER')")
     public ResponseEntity<?> getFinesIssuedByMe(@AuthenticationPrincipal TrafficSLUserDetails uds) {
-    List<FineResponse> fines = fineService.getFinesByOfficer(uds.getUserId());
-    return ResponseEntity.ok(ApiResponse.ok(fines));
+        List<FineResponse> fines = fineService.getFinesByOfficer(uds.getUserId());
+        return ResponseEntity.ok(ApiResponse.ok(fines));
     }
+
+    @GetMapping("/my-fines")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<?> getMyFines(@AuthenticationPrincipal TrafficSLUserDetails uds) {
+        List<FineResponse> fines = fineService.getFinesByDriver(uds.getUserId());
+        return ResponseEntity.ok(ApiResponse.ok(fines));
+    }
+
 
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('OFFICER')")

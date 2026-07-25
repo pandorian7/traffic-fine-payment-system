@@ -43,6 +43,15 @@ public class FineService {
                 .toList();
     }
 
+    @PreAuthorize("hasRole('USER')")
+    public List<FineResponse> getFinesByDriver(UUID driverId) {
+        return fineRepository.findByDriverId(driverId)
+                .stream()
+                .map(FineResponse::fromEntity)
+                .toList();
+    }
+
+
     @PreAuthorize("hasRole('OFFICER')")
     public UUID createFine(FineCreateRequest request) {
          var officer = userService.getCurrentUserReference();

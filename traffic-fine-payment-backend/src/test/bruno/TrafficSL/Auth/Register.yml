@@ -13,9 +13,11 @@ http:
         "email": "user@gmail.com",
         "full_name": "Bob",
         "password": "bob123",
-        "phone_number": "0771115555"
+        "phone_number": "0771115555",
+        "license_number": "B7654321"
       }
   auth: inherit
+
 
 settings:
   encodeUrl: true

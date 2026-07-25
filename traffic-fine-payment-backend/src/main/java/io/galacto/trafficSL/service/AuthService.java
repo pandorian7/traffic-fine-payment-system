@@ -55,9 +55,11 @@ public class AuthService {
         Profile profile = new Profile();
         profile.setFullName(req.getFullName());
         profile.setPhoneNumber(req.getPhoneNumber());
+        profile.setLicenseNumber(req.getLicenseNumber());
         profile.setUser(user);
 
         user.setProfile(profile);
+
 
         userRepository.save(user);
         profileRepository.save(profile);
