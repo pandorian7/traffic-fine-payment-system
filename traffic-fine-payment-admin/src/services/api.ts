@@ -8,7 +8,7 @@ const api = axios.create({
   },
 });
 
-// Response interceptor — unwrap API response
+// Response interceptor — handle 401 redirects
 api.interceptors.response.use(
   (response) => response,
   (error) => {

@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Download } from 'lucide-react';
-import { fetchDistrictCollections } from '../services/adminApi';
-import type { DistrictCollection } from '../types';
+import { fetchAllFines } from '../services/fineApi';
+import type { DistrictCollection, Fine } from '../types';
 import './Districts.css';
 
 function formatCurrency(value: number): string {
@@ -24,8 +24,33 @@ export default function Districts() {
 
   useEffect(() => {
     async function load() {
-      const data = await fetchDistrictCollections();
-      setDistricts(data);
+      try {
+        const fines = await fetchAllFines();
+        
+        const districtMap = new Map<string, { province: string; total: number; collected: number; pending: number }>();
+        fines.forEach((f: Fine) => {
+          const dName = f.districtName || 'Unknown';
+          const pName = f.provinceName || 'Unknown';
+          const existing = districtMap.get(dName) || { province: pName, total: 0, collected: 0, pending: 0 };
+          existing.total += 1;
+          if (f.status === 'PAID') existing.collected += f.amount;
+          if (f.status === 'PENDING') existing.pending += f.amount;
+          districtMap.set(dName, existing);
+        });
+
+        const computedDistricts: DistrictCollection[] = Array.from(districtMap.entries()).map(([name, d]) => ({
+          district: name,
+          province: d.province,
+          totalFines: d.total,
+          totalCollected: d.collected,
+          pendingAmount: d.pending,
+          collectionRate: d.total > 0 ? Math.round((d.collected / ((d.collected + d.pending) || 1)) * 1000) / 10 : 0,
+        }));
+        
+        setDistricts(computedDistricts);
+      } catch (err) {
+        console.error('Failed to load districts:', err);
+      }
       setLoading(false);
     }
     load();

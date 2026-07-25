@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/fine_service.dart';
 import '../widgets/bottom_navbar.dart';
 
 class FineSearchScreen extends StatefulWidget {
@@ -9,35 +10,73 @@ class FineSearchScreen extends StatefulWidget {
 }
 
 class _FineSearchScreenState extends State<FineSearchScreen> {
-  // Pre-filled sample state values matching screenshot image configuration
   final controller = TextEditingController(text: "TRF001");
   bool loading = false;
+  List<dynamic> categories = [];
+  dynamic selectedCategory;
+
+  @override
+  void initState() {
+    super.initState();
+    loadCategories();
+  }
+
+  Future<void> loadCategories() async {
+    try {
+      final fetchedCategories = await FineService.getCategories();
+      if (mounted) {
+        setState(() {
+          categories = fetchedCategories;
+          if (categories.isNotEmpty) {
+            selectedCategory = categories.first;
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint("Failed to load categories: $e");
+    }
+  }
 
   void search() async {
+    if (controller.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a reference number')),
+      );
+      return;
+    }
+
     setState(() => loading = true);
 
     try {
-      /* Keep existing live route execution structure
-      final res = await ApiClient.dio.get("/fines/${controller.text}");
-      Navigator.pushNamed(context, '/details', arguments: res.data);
-      */
+      final categoryId = (selectedCategory != null && selectedCategory['id'] != null)
+          ? (selectedCategory['id'] as num).toInt()
+          : 1;
 
-      // Mock navigation context block data transfer matching requirements
-      await Future.delayed(const Duration(milliseconds: 500));
-      Navigator.pushNamed(
-        context,
-        '/details',
-        arguments: {
-          "reference": controller.text,
-          "category": "SPD-A2 · Speeding",
-          "amount": "Rs. 5,000",
-        },
-      );
+      final result = await FineService.lookupFine(controller.text, categoryId);
+
+      if (!mounted) return;
+
+      if (result != null) {
+        Navigator.pushNamed(context, '/details', arguments: result);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Fine not found. Please check your reference number and category.'),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
     } catch (e) {
-      debugPrint(e.toString());
+      debugPrint("Search failed: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Search failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
     }
-
-    setState(() => loading = false);
   }
 
   void _handleNavBar(int index) {
@@ -89,7 +128,7 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
             ),
             const SizedBox(height: 32),
 
-            // Reference Number Header & Input
+            // Reference Number Input
             const Text(
               "REFERENCE NUMBER",
               style: TextStyle(
@@ -114,7 +153,7 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
                   borderSide: const BorderSide(
                     color: Color(0xFF0077E6),
                     width: 1.5,
-                  ), // Active outline highlight color
+                  ),
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -127,9 +166,9 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
             ),
             const SizedBox(height: 24),
 
-            // Category Identification Display Frame Input Block Component
+            // Category Selection
             const Text(
-              "CATEGORY ID",
+              "CATEGORY",
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
@@ -138,31 +177,53 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            TextField(
-              readOnly: true,
-              controller: TextEditingController(
-                text: "SPD-A2 · Speeding",
-              ), // Hardcoded configuration standard display text
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 16,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
-              ),
-            ),
+            categories.isEmpty
+                ? Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: const Text(
+                      "Loading categories...",
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  )
+                : Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: DropdownButton<dynamic>(
+                      value: selectedCategory,
+                      isExpanded: true,
+                      underline: const SizedBox(),
+                      hint: const Text("Select category"),
+                      items: categories.map((cat) {
+                        final label =
+                            "${cat['category'] ?? ''} · ${cat['description'] ?? ''}";
+                        return DropdownMenuItem<dynamic>(
+                          value: cat,
+                          child: Text(
+                            label,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (val) {
+                        setState(() => selectedCategory = val);
+                      },
+                    ),
+                  ),
             const SizedBox(height: 32),
 
-            // Search Fine Large Submission Button Block Action Area
+            // Search Button
             SizedBox(
               width: double.infinity,
               height: 56,
@@ -192,7 +253,7 @@ class _FineSearchScreenState extends State<FineSearchScreen> {
             ),
             const SizedBox(height: 24),
 
-            // Scan Alternative Dynamic Banner Interface Panel Button
+            // Scan QR Banner
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(

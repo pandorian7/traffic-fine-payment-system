@@ -28,22 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Check if user is already authenticated on mount
   useEffect(() => {
     const checkAuth = async () => {
-      try {
-        const res = await api.get('/auth/me');
-        if (res.data?.success) {
-          setState({
-            isAuthenticated: true,
-            isLoading: false,
-            userEmail: res.data.data?.email || null,
-            userRole: res.data.data?.role || null,
-          });
-          return;
-        }
-      } catch {
-        // Not authenticated — fall through
-      }
-
-      // Check localStorage fallback (for demo/mock mode)
+      // Backend does not implement /auth/me, so we rely solely on the HttpOnly cookie for actual auth
+      // and localStorage for persisting UI state across reloads.
       const stored = localStorage.getItem('trafficsl_auth');
       if (stored) {
         const parsed = JSON.parse(stored);
@@ -65,6 +51,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (credentials: AuthLoginRequest) => {
     try {
       await api.post('/auth/login', credentials);
+      const authData = { email: credentials.email, role: 'ADMIN' };
+      localStorage.setItem('trafficsl_auth', JSON.stringify(authData));
+      
       setState({
         isAuthenticated: true,
         isLoading: false,
@@ -72,18 +61,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         userRole: 'ADMIN',
       });
     } catch {
-      // If backend is not running, use mock login for demo
-      if (credentials.email === 'admin@trafficsl.lk' && credentials.password === 'admin123') {
-        const authData = { email: credentials.email, role: 'ADMIN' };
-        localStorage.setItem('trafficsl_auth', JSON.stringify(authData));
-        setState({
-          isAuthenticated: true,
-          isLoading: false,
-          userEmail: credentials.email,
-          userRole: 'ADMIN',
-        });
-        return;
-      }
       throw new Error('Invalid credentials');
     }
   }, []);

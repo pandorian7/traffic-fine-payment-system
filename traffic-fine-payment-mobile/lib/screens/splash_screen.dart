@@ -18,11 +18,18 @@ class _SplashScreenState extends State<SplashScreen> {
   void checkLogin() async {
     String? token = await StorageService.getToken();
 
+    String? role = await StorageService.getRole();
+
     // Simulated splash delay
     await Future.delayed(const Duration(seconds: 2));
 
-    if (token != null) {
-      Navigator.pushReplacementNamed(context, '/home');
+    if (!mounted) return;
+    if (token != null && token.isNotEmpty) {
+      if (role == 'Police Officer') {
+        Navigator.pushReplacementNamed(context, '/police-home');
+      } else {
+        Navigator.pushReplacementNamed(context, '/home');
+      }
     } else {
       Navigator.pushReplacementNamed(context, '/login');
     }
