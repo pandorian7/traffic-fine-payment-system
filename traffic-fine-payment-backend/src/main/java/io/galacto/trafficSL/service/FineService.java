@@ -12,19 +12,26 @@ import io.galacto.trafficSL.entity.Fine;
 import io.galacto.trafficSL.exception.BusinessRuleException;
 import io.galacto.trafficSL.exception.ResourceNotFoundException;
 import io.galacto.trafficSL.repository.FineRepository;
+import io.galacto.trafficSL.repository.UserRepository;
+import io.galacto.trafficSL.entity.User;
 
 @Service
 public class FineService {
 
     private final FineRepository fineRepository;
+    private final UserRepository userRepository;
     private final UserService userService;
     private final FineCategoryService fineCategoryService;
 
-    public FineService(FineRepository fineRepository, UserService userService, FineCategoryService fineCategoryService) {
+    public FineService(
+            FineRepository fineRepository,
+            UserRepository userRepository,
+            UserService userService,
+            FineCategoryService fineCategoryService) {
         this.fineRepository = fineRepository;
+        this.userRepository = userRepository;
         this.userService = userService;
         this.fineCategoryService = fineCategoryService;
-
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -55,7 +62,17 @@ public class FineService {
     @PreAuthorize("hasRole('OFFICER')")
     public UUID createFine(FineCreateRequest request) {
          var officer = userService.getCurrentUserReference();
-         var driver = userService.getUserById(request.getDriverId());
+         
+         User driver;
+         if (request.getDriverId() != null) {
+              driver = userService.getUserById(request.getDriverId());
+         } else if (request.getLicenseNumber() != null && !request.getLicenseNumber().isBlank()) {
+              driver = userRepository.findByProfileLicenseNumber(request.getLicenseNumber())
+                      .orElseThrow(() -> new ResourceNotFoundException("Driver not found with license number: " + request.getLicenseNumber()));
+         } else {
+              throw new BusinessRuleException("Either driver_id or license_number must be provided to issue a fine.");
+         }
+
          var fineCategory = fineCategoryService.resolveFineCategory(request.getFineCategory());
 
          var fine = request.toEntity(driver, fineCategory, officer);
@@ -82,5 +99,12 @@ public class FineService {
         }
 
         return FineResponse.fromEntity(fine);
+    }
+
+    @PreAuthorize("hasRole('OFFICER')")
+    public io.galacto.trafficSL.dto.auth.UserProfileResponse lookupDriverByLicense(String licenseNumber) {
+        User driver = userRepository.findByProfileLicenseNumber(licenseNumber)
+                .orElseThrow(() -> new ResourceNotFoundException("Driver not found with license number: " + licenseNumber));
+        return io.galacto.trafficSL.dto.auth.UserProfileResponse.fromEntity(driver);
     }
 }

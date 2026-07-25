@@ -26,5 +26,7 @@ public class AuthRegisterRequest {
     private String phoneNumber;
 
     private String licenseNumber;
+
+    private String badgeNumber;
 }
 

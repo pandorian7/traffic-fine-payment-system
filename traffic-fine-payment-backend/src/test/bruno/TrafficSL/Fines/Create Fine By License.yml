@@ -1,0 +1,26 @@
+info:
+  name: Create Fine By License
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: http://localhost:8080/api/fines
+  body:
+    type: json
+    data: |-
+      {
+        "license_number": "B7654321",
+        "amount": 1500,
+        "fine_category": "speeding",
+        "vehicle_number": "WP-CAS-1234",
+        "district": "COLOMBO",
+        "due_at": "2026-08-10T23:59:59"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

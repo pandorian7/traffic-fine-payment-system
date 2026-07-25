@@ -23,11 +23,15 @@ public class UserService {
     }
 
     public TrafficSLUserDetails getCurrentUserPrinciple() {
-        var userDetails =  (TrafficSLUserDetails)SecurityContextHolder
-            .getContext()
-            .getAuthentication()
-            .getPrincipal();
-        return userDetails;
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            throw new org.springframework.security.authentication.InsufficientAuthenticationException("User is not authenticated");
+        }
+        var principal = authentication.getPrincipal();
+        if (principal instanceof TrafficSLUserDetails) {
+            return (TrafficSLUserDetails) principal;
+        }
+        throw new org.springframework.security.authentication.InsufficientAuthenticationException("User is not authenticated");
     }
 
     public User getUserReferenceById(UUID userId) {

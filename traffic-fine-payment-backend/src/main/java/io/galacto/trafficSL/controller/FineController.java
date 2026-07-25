@@ -72,4 +72,11 @@ public class FineController {
                 request.getCategoryId());
         return ResponseEntity.ok(ApiResponse.ok(fine));
     }
+
+    @GetMapping("/driver-lookup")
+    @PreAuthorize("hasRole('OFFICER')")
+    public ResponseEntity<?> lookupDriverByLicense(@RequestParam String licenseNumber) {
+        var driverProfile = fineService.lookupDriverByLicense(licenseNumber);
+        return ResponseEntity.ok(ApiResponse.ok(driverProfile));
+    }
 }
