@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../core/storage_service.dart';
+import '../services/auth_service.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -13,16 +13,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final email = TextEditingController();
   final password = TextEditingController();
   final confirmPassword = TextEditingController();
+  final phoneNumber = TextEditingController();
   bool loading = false;
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
 
   void register() async {
-    // Validate inputs
     if (name.text.isEmpty ||
         email.text.isEmpty ||
         password.text.isEmpty ||
-        confirmPassword.text.isEmpty) {
+        confirmPassword.text.isEmpty ||
+        phoneNumber.text.isEmpty) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('All fields are required')));
@@ -39,28 +40,45 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => loading = true);
 
     try {
-      // Keep existing api storage logic intact
-      /*
-      final response = await ApiClient.dio.post("/auth/register", data: {
-        "name": name.text,
-        "email": email.text,
-        "password": password.text
-      });
-      String token = response.data["token"];
-      await StorageService.saveToken(token);
-      */
+      final success = await AuthService.register(
+        email: email.text.trim(),
+        password: password.text.trim(),
+        fullName: name.text.trim(),
+        phoneNumber: phoneNumber.text.trim(),
+      );
 
-      // Hardcoded execution fallback for dynamic UI testing without a live backend
-      await StorageService.saveToken("mock_token_sri_lanka_police");
-      Navigator.pushReplacementNamed(context, '/home');
+      if (success) {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Registration successful. Please log in.'),
+          ),
+        );
+
+        Navigator.pop(context);
+      } else {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Registration failed. Please try again.'),
+          ),
+        );
+      }
     } catch (e) {
       debugPrint("Registration failed: $e");
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Registration failed: $e')));
     }
 
-    setState(() => loading = false);
+    if (mounted) {
+      setState(() => loading = false);
+    }
   }
 
   @override
@@ -127,6 +145,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   fillColor: Colors.white,
                   contentPadding: const EdgeInsets.symmetric(vertical: 16),
                   hintText: "Enter your full name",
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Phone Number Input Field
+              const Text(
+                "PHONE NUMBER",
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey,
+                  letterSpacing: 1,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: phoneNumber,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(
+                    Icons.phone_android_outlined,
+                    color: Colors.grey,
+                    size: 20,
+                  ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                  hintText: "Enter your phone number (e.g. 0771234567)",
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
