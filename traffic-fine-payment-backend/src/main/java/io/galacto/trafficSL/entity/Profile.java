@@ -28,4 +28,7 @@ public class Profile {
 
     @Column(name = "badge_number", unique = true, length = 30)
     private String badgeNumber;
-}
+
+    @Column(name = "license_number", unique = true, length = 30)
+    private String licenseNumber;
+}

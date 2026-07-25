@@ -15,6 +15,7 @@ public class UserProfileResponse {
     private String fullName;
     private String phoneNumber;
     private String badgeNumber;
+    private String licenseNumber;
 
     public static UserProfileResponse fromEntity(User user) {
         return UserProfileResponse.builder()
@@ -24,6 +25,8 @@ public class UserProfileResponse {
                 .fullName(user.getProfile() != null ? user.getProfile().getFullName() : null)
                 .phoneNumber(user.getProfile() != null ? user.getProfile().getPhoneNumber() : null)
                 .badgeNumber(user.getProfile() != null ? user.getProfile().getBadgeNumber() : null)
+                .licenseNumber(user.getProfile() != null ? user.getProfile().getLicenseNumber() : null)
                 .build();
     }
 }
+
