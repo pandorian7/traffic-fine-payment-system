@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/fine_service.dart';
 import '../services/auth_service.dart';
-import '../widgets/bottom_navbar.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -63,22 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.pushReplacementNamed(context, '/login');
   }
 
-  void _handleNavBar(int index) {
-    switch (index) {
-      case 0:
-        // Already on home
-        break;
-      case 1:
-        Navigator.pushNamed(context, '/search');
-        break;
-      case 2:
-        Navigator.pushNamed(context, '/payment-history');
-        break;
-      case 3:
-        Navigator.pushNamed(context, '/profile');
-        break;
-    }
-  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -300,8 +284,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-      // Styled Modern Bottom Navigation Bar
-      bottomNavigationBar: BottomNavBar(currentIndex: 0, onTap: _handleNavBar),
     );
   }
 
